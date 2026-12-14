@@ -97,7 +97,7 @@ public class DoctorServices : IDoctorService
     public async Task<bool> UpdateApprovalStatusAsync(Guid id, string status)
     {
         // validate approval status
-        if(status != "Approved" && status != "Reject" && status != "Pending")
+        if(status != "Approved" && status != "Rejected" && status != "Pending")
         {
             throw new ArgumentException("Invalid approval status.");
         }

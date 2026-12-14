@@ -120,9 +120,22 @@ public class DoctorRepository : IDoctorRepository
             });
     }
 
-    public Task UpdateApprovalStatusAsync(Guid id, string status)
+    public async Task UpdateApprovalStatusAsync(Guid id, string status)
     {
-        throw new NotImplementedException();
+        using var connection = _db.CreateConnection();
+
+        const string query = @"
+        UPDATE Doctors
+        SET ApprovalStatus = @Status,
+            UpdatedAt = @UpdatedAt
+        WHERE Id = @Id";
+
+        await connection.ExecuteAsync(query, new
+        {
+            Id = id,
+            Status = status,
+            UpdatedAt = DateTime.UtcNow
+        });
     }
 
     // Update existing doctor profile details
