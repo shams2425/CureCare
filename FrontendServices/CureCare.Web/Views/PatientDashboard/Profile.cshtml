@@ -1,0 +1,192 @@
+@model PatientProfileViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Patient Profile";
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "PatientService Connection Notice",
+        Message = Model.ServiceErrorMessage,
+        Variant = "warning",
+        IconClass = "bi-wifi-off"
+    }' />
+}
+
+<div class="row g-4">
+    <!-- Auth Account Card -->
+    <div class="col-lg-4">
+        <div class="card cc-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="cc-doctor-avatar">@Model.AccountFullName.Substring(0, 1).ToUpperInvariant()</div>
+                <div class="min-w-0">
+                    <h2 class="h5 fw-bold mb-1 text-truncate">@Model.AccountFullName</h2>
+                    <p class="text-muted small mb-0 text-truncate">@Model.AccountEmail</p>
+                </div>
+            </div>
+
+            <dl class="row small mb-4">
+                <dt class="col-5 text-muted">Auth User ID</dt>
+                <dd class="col-7 fw-semibold">#@Model.AuthUserId</dd>
+                <dt class="col-5 text-muted">Portal Role</dt>
+                <dd class="col-7"><span class="badge bg-teal-soft text-teal">Patient</span></dd>
+                <dt class="col-5 text-muted">Profile Link</dt>
+                <dd class="col-7">
+                    @if (Model.HasLinkedProfile)
+                    {
+                        <span class="badge bg-success-subtle text-success">Linked</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning-subtle text-warning-emphasis">Not Linked</span>
+                    }
+                </dd>
+            </dl>
+
+            <hr />
+
+            <h3 class="h6 fw-bold mb-2">Link Existing Patient Record</h3>
+            <p class="text-muted small mb-3">
+                PatientService does not yet map records by Auth User ID. If you already have a Patient ID, enter it below to link your record.
+            </p>
+            <form asp-controller="PatientDashboard" asp-action="LinkExistingProfile" method="post" class="cc-loading-form">
+                @Html.AntiForgeryToken()
+                <div class="input-group input-group-sm">
+                    <input type="text" name="searchPatientId" class="form-control" placeholder="Patient GUID..." required />
+                    <button type="submit" class="btn btn-outline-primary" data-loading-text="Linking...">Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PatientService Profile Form -->
+    <div class="col-lg-8">
+        <div class="card cc-card p-4">
+            @if (Model.HasLinkedProfile && Model.LinkedPatient is not null)
+            {
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4 pb-3 border-bottom">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Clinical Patient Profile</h2>
+                        <p class="text-muted small mb-0">Record ID: <code>@Model.LinkedPatient.Id</code></p>
+                    </div>
+                    <span class="badge bg-teal-soft text-teal">Synced with PatientService</span>
+                </div>
+
+                <form asp-controller="PatientDashboard" asp-action="UpdatePatientProfile" method="post" class="cc-loading-form">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="EditProfile.Id" type="hidden" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="EditProfile.FullName" class="form-label">Full Name</label>
+                            <input asp-for="EditProfile.FullName" class="form-control" />
+                            <span asp-validation-for="EditProfile.FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EditProfile.DateOfBirth" class="form-label">Date of Birth</label>
+                            <input asp-for="EditProfile.DateOfBirth" type="date" class="form-control" />
+                            <span asp-validation-for="EditProfile.DateOfBirth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EditProfile.Gender" class="form-label">Gender</label>
+                            <select asp-for="EditProfile.Gender" class="form-select">
+                                <option value="">Select gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="TransGender">TransGender</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="EditProfile.Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EditProfile.BloodGroup" class="form-label">Blood Group</label>
+                            <input asp-for="EditProfile.BloodGroup" class="form-control" placeholder="e.g. O+" />
+                            <span asp-validation-for="EditProfile.BloodGroup" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="EditProfile.PhoneNumber" class="form-label">Phone Number</label>
+                            <input asp-for="EditProfile.PhoneNumber" type="tel" class="form-control" />
+                            <span asp-validation-for="EditProfile.PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="EditProfile.Address" class="form-label">Address</label>
+                            <textarea asp-for="EditProfile.Address" rows="3" class="form-control"></textarea>
+                            <span asp-validation-for="EditProfile.Address" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Saving profile...">
+                            <i class="bi bi-check2-circle"></i> Save Profile Changes
+                        </button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="mb-4 pb-3 border-bottom">
+                    <h2 class="h5 fw-bold mb-1">Complete Your Patient Profile</h2>
+                    <p class="text-muted small mb-0">
+                        Create your clinical profile in PatientService so your demographic &amp; contact details are ready for hospital visits.
+                    </p>
+                </div>
+
+                <form asp-controller="PatientDashboard" asp-action="CreatePatientProfile" method="post" class="cc-loading-form">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="NewProfile.FullName" class="form-label">Full Name</label>
+                            <input asp-for="NewProfile.FullName" class="form-control" />
+                            <span asp-validation-for="NewProfile.FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="NewProfile.DateOfBirth" class="form-label">Date of Birth</label>
+                            <input asp-for="NewProfile.DateOfBirth" type="date" class="form-control" />
+                            <span asp-validation-for="NewProfile.DateOfBirth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="NewProfile.Gender" class="form-label">Gender</label>
+                            <select asp-for="NewProfile.Gender" class="form-select">
+                                <option value="">Select gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="TransGender">TransGender</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="NewProfile.Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="NewProfile.BloodGroup" class="form-label">Blood Group</label>
+                            <input asp-for="NewProfile.BloodGroup" class="form-control" placeholder="e.g. A+" />
+                            <span asp-validation-for="NewProfile.BloodGroup" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="NewProfile.PhoneNumber" class="form-label">Phone Number</label>
+                            <input asp-for="NewProfile.PhoneNumber" type="tel" class="form-control" placeholder="10-15 digits" />
+                            <span asp-validation-for="NewProfile.PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="NewProfile.Address" class="form-label">Address</label>
+                            <textarea asp-for="NewProfile.Address" rows="3" class="form-control" placeholder="Residential address"></textarea>
+                            <span asp-validation-for="NewProfile.Address" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Creating profile...">
+                            <i class="bi bi-person-plus-fill"></i> Create Patient Profile
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

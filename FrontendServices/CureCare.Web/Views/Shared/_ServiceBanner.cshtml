@@ -1,0 +1,9 @@
+@model ServiceBannerViewModel
+
+<div class="alert alert-@Model.Variant d-flex align-items-start gap-3 cc-service-banner" role="alert">
+    <i class="bi @Model.IconClass fs-4 mt-1"></i>
+    <div>
+        <div class="fw-bold mb-1">@Model.Title</div>
+        <div class="small mb-0">@Model.Message</div>
+    </div>
+</div>

@@ -3,7 +3,7 @@
 public class CreateDoctorDto
 {
     // Doctor's AuthService account ID
-    public Guid UserId { get; set; }
+    public int UserId { get; set; }
 
     // Personal details
     public string FullName { get; set; }

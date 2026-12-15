@@ -1,52 +1,190 @@
-﻿
+﻿@model HomeViewModel
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Modern Hospital Care & Specialist Directory";
 }
 
-<div class="cc-home-page">
+<!-- Hero Section -->
+<section class="cc-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="cc-eyebrow"><i class="bi bi-hospital me-1"></i> CURECARE MEDICAL NETWORK</span>
+                <h1 class="cc-hero-title mt-3 mb-3">
+                    Compassionate Healthcare, <span class="text-teal">Connected</span> Digitally.
+                </h1>
+                <p class="cc-hero-subtitle mb-4">
+                    Discover board-certified specialists, manage patient records seamlessly, and coordinate care across CureCare's modern hospital portals.
+                </p>
 
-    <section class="cc-home-welcome">
-        <p class="cc-home-label">CURECARE HOSPITAL</p>
+                <!-- Quick Doctor Search Bar -->
+                <form asp-controller="Doctors" asp-action="Index" method="get" class="cc-hero-search shadow-sm mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0"><i class="bi bi-search text-teal"></i></span>
+                                <input type="text" name="name" class="form-control border-0 shadow-none" placeholder="Doctor name..." />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="specialization" class="form-select border-0 shadow-none">
+                                <option value="">All Specialties</option>
+                                @foreach (var spec in Model.AvailableSpecializations)
+                                {
+                                    <option value="@spec">@spec</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> Find Doctor
+                            </button>
+                        </div>
+                    </div>
+                </form>
 
-        <h1>Welcome, @User.Identity?.Name</h1>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">
+                        <i class="bi bi-person-plus"></i> Patient Registration
+                    </a>
+                    <a asp-controller="Account" asp-action="DoctorRegister" class="btn btn-outline-primary btn-lg">
+                        <i class="bi bi-clipboard2-pulse"></i> Join as a Doctor
+                    </a>
+                </div>
+            </div>
 
-        <p class="cc-home-subtitle">
-            Your health and well-being are our priority.
-        </p>
-    </section>
-
-    <section class="cc-user-details">
-        <h2>Your Details</h2>
-
-        <div class="cc-detail-row">
-            <span>Name</span>
-            <strong>@User.Identity?.Name</strong>
+            <div class="col-lg-5">
+                <div class="cc-hero-panel">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="cc-metric-tile">
+                                <div class="cc-metric-icon bg-teal-soft text-teal"><i class="bi bi-patch-check-fill"></i></div>
+                                <div class="cc-metric-value">@Model.ApprovedDoctorCount</div>
+                                <div class="cc-metric-label">Approved Specialists</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="cc-metric-tile">
+                                <div class="cc-metric-icon bg-blue-soft text-blue"><i class="bi bi-heart-pulse-fill"></i></div>
+                                <div class="cc-metric-value">@(Model.AvailableSpecializations.Count > 0 ? Model.AvailableSpecializations.Count : 12)+</div>
+                                <div class="cc-metric-label">Clinical Specialties</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="cc-feature-highlight">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="cc-metric-icon bg-teal-soft text-teal"><i class="bi bi-shield-lock-fill"></i></div>
+                                    <div>
+                                        <h2 class="h6 fw-bold mb-1">Verified &amp; Admin-Approved Doctors</h2>
+                                        <p class="small text-muted mb-0">Every specialist profile undergoes administrative verification before appearing in public searches.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <div class="cc-detail-row">
-            <span>Account Type</span>
-            <strong>
-                @(User.IsInRole("Admin") ? "Admin" : "User")
-            </strong>
-        </div>
-    </section>
-
-    <section class="cc-hospital-info">
-        <h2>About CureCare</h2>
-
-        <p>
-            CureCare is dedicated to providing quality healthcare
-            through patient-focused services, organised medical records,
-            and a reliable hospital management system.
-        </p>
-    </section>
-
-    <div class="cc-home-action" >
-        <a asp-controller="Patients"
-           asp-action="Create"
-           class="cc-register-patient-btn">
-            Register Patient
-        </a>
     </div>
+</section>
 
-</div>
+<!-- Portals Overview -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container py-2">
+        <div class="text-center mb-5">
+            <span class="cc-eyebrow">ROLE-BASED PORTALS</span>
+            <h2 class="fw-bold mt-2">Designed for Patients, Doctors &amp; Hospital Admins</h2>
+            <p class="text-muted mx-auto" style="max-width: 640px;">
+                Dedicated workspaces connected to CureCare's microservice architecture for secure, organized care delivery.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card cc-portal-card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="cc-portal-icon bg-teal-soft text-teal mb-3"><i class="bi bi-person-heart"></i></div>
+                        <h3 class="h5 fw-bold">Patient Portal</h3>
+                        <p class="text-muted small mb-4">Manage your patient profile, search approved specialists, book visits, and track appointment history.</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-sm">Patient Login</a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-sm">Register</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card cc-portal-card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="cc-portal-icon bg-blue-soft text-blue mb-3"><i class="bi bi-clipboard2-pulse"></i></div>
+                        <h3 class="h5 fw-bold">Doctor Portal</h3>
+                        <p class="text-muted small mb-4">Register your medical credentials, monitor admin approval status, update your profile, and manage consultations.</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-controller="Account" asp-action="DoctorLogin" class="btn btn-primary btn-sm">Doctor Login</a>
+                            <a asp-controller="Account" asp-action="DoctorRegister" class="btn btn-outline-primary btn-sm">Apply Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card cc-portal-card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="cc-portal-icon bg-slate-soft text-dark mb-3"><i class="bi bi-shield-check"></i></div>
+                        <h3 class="h5 fw-bold">Admin Operations</h3>
+                        <p class="text-muted small mb-4">Review doctor registrations, approve or reject credentials, oversee patient records, and monitor hospital activity.</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-controller="Account" asp-action="AdminLogin" class="btn btn-dark btn-sm">Admin Login</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Approved Doctors -->
+<section class="py-5">
+    <div class="container py-2">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+            <div>
+                <span class="cc-eyebrow">SPECIALIST DIRECTORY</span>
+                <h2 class="fw-bold mt-2 mb-1">Featured Approved Doctors</h2>
+                <p class="text-muted mb-0">Showing verified and active physicians from DoctorService.</p>
+            </div>
+            <a asp-controller="Doctors" asp-action="Index" class="btn btn-outline-primary">
+                View All Doctors <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.DoctorDirectoryNotice))
+        {
+            <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+                Title = "Doctor Directory Notice",
+                Message = Model.DoctorDirectoryNotice,
+                Variant = "warning",
+                IconClass = "bi-wifi-off"
+            }' />
+        }
+        else if (Model.FeaturedDoctors.Any())
+        {
+            <div class="row g-4">
+                @foreach (var doctor in Model.FeaturedDoctors)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_DoctorCard" model="new DoctorCardViewModel { Doctor = doctor }" />
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card cc-card">
+                <div class="cc-empty-state">
+                    <i class="bi bi-person-badge"></i>
+                    <h3 class="h5 fw-bold mt-3">No Approved Doctors Published Yet</h3>
+                    <p class="text-muted mb-3">Doctors registered via the Doctor Portal appear here once approved by an administrator.</p>
+                    <a asp-controller="Account" asp-action="DoctorRegister" class="btn btn-primary btn-sm">Register as a Doctor</a>
+                </div>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,96 @@
+@model AppointmentListViewModel
+@{
+    var isDoctorRequests = ViewContext.RouteData.Values["controller"]?.ToString() == "DoctorDashboard"
+        && ViewContext.RouteData.Values["action"]?.ToString() == "AppointmentRequests";
+}
+
+@if (Model.IsIntegrationPending)
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "AppointmentService Integration Pending",
+        Message = Model.ServiceMessage ?? "AppointmentService microservice is not connected yet. Once deployed and configured in appsettings.json (or via API Gateway), live appointments will appear here.",
+        Variant = "info",
+        IconClass = "bi-plug-fill"
+    }' />
+}
+else if (!string.IsNullOrWhiteSpace(Model.ServiceMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "Unable to Load Appointments",
+        Message = Model.ServiceMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+
+<div class="card cc-card">
+    <div class="card-body p-0">
+        @if (Model.Appointments.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Visit Type</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            @if (isDoctorRequests)
+                            {
+                                <th class="text-end">Action</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appt in Model.Appointments)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@appt.AppointmentDate.ToString("dd MMM yyyy")</div>
+                                    <div class="small text-muted">@appt.TimeSlot</div>
+                                </td>
+                                <td>@appt.PatientName</td>
+                                <td>
+                                    <div class="fw-semibold">Dr. @appt.DoctorName</div>
+                                    <div class="small text-muted">@appt.DoctorSpecialization</div>
+                                </td>
+                                <td><span class="badge bg-blue-soft text-blue">@appt.VisitType</span></td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(appt.Reason) ? "General consultation" : appt.Reason)</td>
+                                <td><partial name="_ApprovalStatusBadge" model="appt.Status" /></td>
+                                @if (isDoctorRequests)
+                                {
+                                    <td class="text-end">
+                                        <form asp-controller="DoctorDashboard" asp-action="UpdateAppointmentStatus" method="post" class="d-inline-flex gap-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="appointmentId" value="@appt.Id" />
+                                            <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success">
+                                                <i class="bi bi-check-lg"></i> Accept
+                                            </button>
+                                            <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x-lg"></i> Decline
+                                            </button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="cc-empty-state">
+                <i class="bi bi-calendar2-x"></i>
+                <h3 class="h5 fw-bold mt-3">No Appointments to Display</h3>
+                <p class="text-muted mb-0">
+                    @(Model.IsIntegrationPending
+                        ? "This section is connected to AppointmentApiService and ready for live data once AppointmentService is online."
+                        : "There are currently no appointments matching this view.")
+                </p>
+            </div>
+        }
+    </div>
+</div>

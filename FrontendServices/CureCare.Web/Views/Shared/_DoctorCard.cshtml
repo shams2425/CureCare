@@ -1,0 +1,78 @@
+@model DoctorCardViewModel
+@{
+    var doc = Model.Doctor;
+    var initials = string.Join("", doc.FullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+    if (string.IsNullOrWhiteSpace(initials))
+    {
+        initials = "DR";
+    }
+}
+
+<article class="card cc-doctor-card h-100">
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex align-items-start gap-3 mb-3">
+            @if (!string.IsNullOrWhiteSpace(doc.ProfileImageUrl))
+            {
+                <img src="@doc.ProfileImageUrl" alt="Dr. @doc.FullName"
+                     class="cc-doctor-avatar-img"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <div class="cc-doctor-avatar" style="display:none;">@initials</div>
+            }
+            else
+            {
+                <div class="cc-doctor-avatar">@initials</div>
+            }
+
+            <div class="flex-grow-1 min-w-0">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="badge bg-teal-soft text-teal mb-1">@doc.Specialization</span>
+                    @if (doc.IsActive)
+                    {
+                        <span class="cc-active-dot" title="Active"><i class="bi bi-circle-fill"></i> Active</span>
+                    }
+                </div>
+                <h3 class="h5 fw-bold mb-1 text-truncate">Dr. @doc.FullName</h3>
+                <p class="text-muted small mb-0 text-truncate">@doc.Qualification</p>
+            </div>
+        </div>
+
+        <div class="cc-doctor-meta mb-3">
+            <div><i class="bi bi-briefcase-medical text-teal"></i> <span>@doc.ExperienceYears yrs experience</span></div>
+            <div><i class="bi bi-geo-alt text-primary"></i> <span>@doc.City</span></div>
+            <div><i class="bi bi-cash-coin text-teal"></i> <span>$@doc.ConsultationFee.ToString("N2") consultation</span></div>
+        </div>
+
+        <div class="mt-auto d-flex gap-2 pt-2 border-top">
+            <a asp-controller="@Model.DetailsController"
+               asp-action="@Model.DetailsAction"
+               asp-route-id="@doc.Id"
+               class="btn btn-outline-primary btn-sm flex-grow-1">
+                <i class="bi bi-person-lines-fill"></i> Profile
+            </a>
+            @if (Model.ShowBookButton)
+            {
+                if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Patient") || User.IsInRole("User")))
+                {
+                    <a asp-controller="PatientDashboard"
+                       asp-action="BookAppointment"
+                       asp-route-doctorId="@doc.Id"
+                       class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-calendar-plus"></i> Book
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       asp-route-returnUrl="@Url.Action("BookAppointment", "PatientDashboard", new { doctorId = doc.Id })"
+                       class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-calendar-plus"></i> Book
+                    </a>
+                }
+            }
+        </div>
+    </div>
+</article>

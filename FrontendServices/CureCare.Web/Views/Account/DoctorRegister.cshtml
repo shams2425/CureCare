@@ -1,0 +1,112 @@
+@model DoctorRegisterViewModel
+@{
+    ViewData["Title"] = "Doctor Registration";
+}
+
+<section class="cc-auth-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <div class="card cc-auth-card p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="cc-portal-icon bg-blue-soft text-blue mx-auto mb-3"><i class="bi bi-hospital-fill"></i></div>
+                        <h1 class="h3 fw-bold mb-1">Doctor Registration</h1>
+                        <p class="text-muted small mb-0">
+                            Creates your account in AuthService and submits your medical profile to DoctorService for Admin approval.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info d-flex align-items-start gap-2 small mb-4">
+                        <i class="bi bi-info-circle-fill mt-1"></i>
+                        <div>
+                            New doctor registrations start with <strong>Pending</strong> status. Once approved by a CureCare Administrator, your profile becomes visible to patients in public searches.
+                        </div>
+                    </div>
+
+                    <form asp-controller="Account" asp-action="DoctorRegister" method="post" class="cc-loading-form">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <h2 class="h6 text-uppercase text-teal fw-bold mb-3">1. Account Credentials</h2>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="Sarah Ahmed" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" placeholder="dr.sarah@hospital.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Password" class="form-label"></label>
+                                <input asp-for="Password" type="password" class="form-control" placeholder="Minimum 8 characters" />
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="ConfirmPassword" class="form-label"></label>
+                                <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Re-enter password" />
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <h2 class="h6 text-uppercase text-teal fw-bold mb-3">2. Professional &amp; Practice Details</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" type="tel" class="form-control" placeholder="+1 555 234 5678" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" placeholder="e.g., New York" />
+                                <span asp-validation-for="City" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Qualification" class="form-label"></label>
+                                <input asp-for="Qualification" class="form-control" placeholder="e.g., MBBS, MD (Cardiology)" />
+                                <span asp-validation-for="Qualification" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Specialization" class="form-label"></label>
+                                <input asp-for="Specialization" class="form-control" placeholder="e.g., Cardiology, Pediatrics" />
+                                <span asp-validation-for="Specialization" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ExperienceYears" class="form-label"></label>
+                                <input asp-for="ExperienceYears" type="number" min="0" max="70" class="form-control" />
+                                <span asp-validation-for="ExperienceYears" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ConsultationFee" class="form-label"></label>
+                                <input asp-for="ConsultationFee" type="number" step="0.01" min="0" class="form-control" />
+                                <span asp-validation-for="ConsultationFee" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ProfileImageUrl" class="form-label"></label>
+                                <input asp-for="ProfileImageUrl" class="form-control" placeholder="https://..." />
+                                <span asp-validation-for="ProfileImageUrl" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Submitting doctor application...">
+                                <i class="bi bi-check2-all"></i> Submit Doctor Registration
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4 pt-3 border-top small">
+                        <span class="text-muted">Already registered as a doctor?</span>
+                        <a asp-controller="Account" asp-action="DoctorLogin" class="fw-semibold ms-1">Doctor Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,95 @@
+@model FindDoctorsViewModel
+@{
+    ViewData["Title"] = "Find Doctors";
+}
+
+<section class="cc-page-hero">
+    <div class="container">
+        <span class="cc-eyebrow">FIND SPECIALISTS</span>
+        <h1 class="fw-bold mt-2 mb-2">Find Approved CureCare Doctors</h1>
+        <p class="text-muted mb-4">Search verified and active physicians by name, clinical specialization, or city.</p>
+
+        <form asp-controller="Doctors" asp-action="Index" method="get" class="card cc-card p-3 p-md-4 cc-loading-form">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="docName" class="form-label">Doctor Name</label>
+                    <input type="text" id="docName" name="name" value="@Model.Name" class="form-control" placeholder="e.g., Sarah Ahmed" />
+                </div>
+                <div class="col-md-3">
+                    <label for="docSpec" class="form-label">Specialization</label>
+                    <select id="docSpec" name="specialization" class="form-select">
+                        <option value="">All Specializations</option>
+                        @foreach (var spec in Model.AvailableSpecializations)
+                        {
+                            <option value="@spec" selected="@(string.Equals(Model.Specialization, spec, StringComparison.OrdinalIgnoreCase))">@spec</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="docCity" class="form-label">City</label>
+                    <select id="docCity" name="city" class="form-select">
+                        <option value="">All Cities</option>
+                        @foreach (var city in Model.AvailableCities)
+                        {
+                            <option value="@city" selected="@(string.Equals(Model.City, city, StringComparison.OrdinalIgnoreCase))">@city</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid gap-2">
+                    <button type="submit" class="btn btn-primary" data-loading-text="Searching...">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    @if (Model.HasActiveFilter)
+                    {
+                        <a asp-controller="Doctors" asp-action="Index" class="btn btn-outline-secondary btn-sm">Clear</a>
+                    }
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        @if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+        {
+            <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+                Title = "Unable to Reach DoctorService",
+                Message = Model.ServiceErrorMessage,
+                Variant = "danger",
+                IconClass = "bi-exclamation-triangle-fill"
+            }' />
+        }
+        else
+        {
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <p class="text-muted mb-0">
+                    Showing <strong>@Model.Doctors.Count</strong> approved &amp; active doctor(s)
+                </p>
+            </div>
+
+            @if (Model.Doctors.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var doctor in Model.Doctors)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <partial name="_DoctorCard" model="new DoctorCardViewModel { Doctor = doctor }" />
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card cc-card">
+                    <div class="cc-empty-state">
+                        <i class="bi bi-search-heart"></i>
+                        <h2 class="h5 fw-bold mt-3">No Matching Approved Doctors Found</h2>
+                        <p class="text-muted mb-3">Try broadening your specialization, city, or name filters.</p>
+                        <a asp-controller="Doctors" asp-action="Index" class="btn btn-outline-primary btn-sm">Reset Filters</a>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>

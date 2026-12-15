@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace DoctorService.BusinessLogicLayer.DTOs;
+﻿namespace DoctorService.BusinessLogicLayer.DTOs;
 
 public class UpdateDoctorDto
 {

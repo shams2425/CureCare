@@ -1,0 +1,126 @@
+@model AdminManageDoctorsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Manage Doctors";
+}
+
+<div class="card cc-card p-4 mb-4">
+    <form asp-controller="AdminDashboard" asp-action="ManageDoctors" method="get" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label for="adminDocSearch" class="form-label">Search Doctors</label>
+            <input type="text" id="adminDocSearch" name="searchQuery" value="@Model.SearchQuery"
+                   class="form-control" placeholder="Name, specialization, city, email..." />
+        </div>
+        <div class="col-md-4">
+            <label for="adminDocStatus" class="form-label">Approval Status</label>
+            <select id="adminDocStatus" name="statusFilter" class="form-select">
+                <option value="">All (@Model.TotalCount)</option>
+                <option value="Approved" selected="@(Model.StatusFilter == "Approved")">Approved (@Model.ApprovedCount)</option>
+                <option value="Pending" selected="@(Model.StatusFilter == "Pending")">Pending (@Model.PendingCount)</option>
+                <option value="Rejected" selected="@(Model.StatusFilter == "Rejected")">Rejected (@Model.RejectedCount)</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filter</button>
+            <a asp-controller="AdminDashboard" asp-action="ManageDoctors" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Error",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else
+{
+    <div class="card cc-card">
+        <div class="card-body p-0">
+            @if (Model.Doctors.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Doctor</th>
+                                <th>Specialization</th>
+                                <th>City &amp; Fee</th>
+                                <th>Status</th>
+                                <th>Active</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var doc in Model.Doctors)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">Dr. @doc.FullName</div>
+                                        <div class="small text-muted">@doc.Qualification &bull; @doc.Email</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-teal-soft text-teal">@doc.Specialization</span>
+                                        <div class="small text-muted mt-1">@doc.ExperienceYears yrs exp</div>
+                                    </td>
+                                    <td>
+                                        <div>@doc.City</div>
+                                        <div class="small text-muted">$@doc.ConsultationFee.ToString("N2")</div>
+                                    </td>
+                                    <td><partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" /></td>
+                                    <td>
+                                        @if (doc.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1">
+                                            <a asp-controller="Doctors" asp-action="Details" asp-route-id="@doc.Id"
+                                               class="btn btn-sm btn-outline-secondary" title="View profile">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="doctorId" value="@doc.Id" />
+                                                <input type="hidden" name="returnAction" value="ManageDoctors" />
+                                                <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
+                                                @if (!string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" title="Approve">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                }
+                                                @if (!string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" title="Reject">
+                                                        <i class="bi bi-x-lg"></i>
+                                                    </button>
+                                                }
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="cc-empty-state">
+                    <i class="bi bi-person-badge"></i>
+                    <h2 class="h5 fw-bold mt-3">No Doctors Match Your Filter</h2>
+                    <p class="text-muted mb-0">Try resetting the search or approval status filter.</p>
+                </div>
+            }
+        </div>
+    </div>
+}

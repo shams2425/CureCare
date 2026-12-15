@@ -1,0 +1,109 @@
+@model ContactFormViewModel
+@{
+    ViewData["Title"] = "Contact Us";
+}
+
+<section class="cc-page-hero">
+    <div class="container">
+        <span class="cc-eyebrow">CONTACT CURECARE</span>
+        <h1 class="fw-bold mt-2 mb-2">We're Here to Help</h1>
+        <p class="text-muted mb-0">Reach out to our hospital desk for patient inquiries, doctor onboarding, or technical assistance.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card cc-card h-100 p-4">
+                    <h2 class="h4 fw-bold mb-4">Hospital Support Channels</h2>
+
+                    <div class="d-flex gap-3 mb-4">
+                        <div class="cc-portal-icon bg-teal-soft text-teal flex-shrink-0"><i class="bi bi-telephone-fill"></i></div>
+                        <div>
+                            <h3 class="h6 fw-bold mb-1">24/7 Emergency &amp; Care Desk</h3>
+                            <p class="text-muted small mb-0">+1 (800) 555-0199</p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mb-4">
+                        <div class="cc-portal-icon bg-blue-soft text-blue flex-shrink-0"><i class="bi bi-envelope-fill"></i></div>
+                        <div>
+                            <h3 class="h6 fw-bold mb-1">Email Support</h3>
+                            <p class="text-muted small mb-0">care@curecare.hospital</p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mb-4">
+                        <div class="cc-portal-icon bg-teal-soft text-teal flex-shrink-0"><i class="bi bi-geo-alt-fill"></i></div>
+                        <div>
+                            <h3 class="h6 fw-bold mb-1">Main Medical Campus</h3>
+                            <p class="text-muted small mb-0">450 Careway Boulevard, Medical District</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info small mb-0 mt-auto">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        For urgent medical emergencies, please call emergency services or visit the nearest emergency department immediately.
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card cc-card p-4 p-lg-5">
+                    <h2 class="h4 fw-bold mb-1">Send Us a Message</h2>
+                    <p class="text-muted small mb-4">Fill out the form below and our coordination team will get back to you.</p>
+
+                    <form asp-controller="Home" asp-action="Contact" method="post" class="cc-loading-form">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="Jane Doe" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" placeholder="jane@example.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="+1 555 010 2030" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Subject" class="form-label"></label>
+                                <select asp-for="Subject" class="form-select">
+                                    <option value="">Select a topic</option>
+                                    <option value="Patient Care Inquiry">Patient Care Inquiry</option>
+                                    <option value="Doctor Onboarding">Doctor Onboarding &amp; Approval</option>
+                                    <option value="Appointments">Appointment Assistance</option>
+                                    <option value="Technical Support">Technical Support</option>
+                                </select>
+                                <span asp-validation-for="Subject" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Message" class="form-label"></label>
+                                <textarea asp-for="Message" rows="4" class="form-control" placeholder="How can our team assist you?"></textarea>
+                                <span asp-validation-for="Message" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary px-4" data-loading-text="Sending...">
+                                <i class="bi bi-send-fill"></i> Send Message
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

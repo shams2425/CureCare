@@ -11,7 +11,7 @@ namespace DoctorService.BusinessLogicLayer.ServiceContracts
         Task<DoctorResponseDto?> GetDoctorByIdAsync(Guid id);
 
         // Get doctor profile using AuthService User ID
-        Task<DoctorResponseDto?> GetDoctorByUserIdAsync(Guid userId);
+        Task<DoctorResponseDto?> GetDoctorByUserIdAsync(int userId);
 
         // Get all doctor profiles
         Task<IEnumerable<DoctorResponseDto>> GetAllDoctorsAsync();

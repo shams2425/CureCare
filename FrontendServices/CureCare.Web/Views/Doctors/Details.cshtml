@@ -1,0 +1,129 @@
+@model DoctorDetailsViewModel
+@{
+    var doc = Model.Doctor;
+    ViewData["Title"] = $"Dr. {doc.FullName}";
+    var initials = string.Join("", doc.FullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+}
+
+<section class="py-5">
+    <div class="container">
+        <div class="mb-4">
+            <a asp-controller="Doctors" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to Find Doctors
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card cc-card p-4 p-lg-5">
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 pb-4 border-bottom">
+                        @if (!string.IsNullOrWhiteSpace(doc.ProfileImageUrl))
+                        {
+                            <img src="@doc.ProfileImageUrl" alt="Dr. @doc.FullName"
+                                 class="cc-doctor-avatar-lg-img"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="cc-doctor-avatar-lg" style="display:none;">@initials</div>
+                        }
+                        else
+                        {
+                            <div class="cc-doctor-avatar-lg">@initials</div>
+                        }
+
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="badge bg-teal-soft text-teal">@doc.Specialization</span>
+                                <partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" />
+                            </div>
+                            <h1 class="h2 fw-bold mb-1">Dr. @doc.FullName</h1>
+                            <p class="text-muted mb-0">@doc.Qualification</p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 my-3">
+                        <div class="col-sm-4">
+                            <div class="cc-detail-stat">
+                                <span class="text-muted small">Experience</span>
+                                <div class="fw-bold fs-5">@doc.ExperienceYears Years</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="cc-detail-stat">
+                                <span class="text-muted small">Location</span>
+                                <div class="fw-bold fs-5">@doc.City</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="cc-detail-stat">
+                                <span class="text-muted small">Consultation Fee</span>
+                                <div class="fw-bold fs-5 text-teal">$@doc.ConsultationFee.ToString("N2")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2 class="h5 fw-bold mt-4 mb-3">Contact &amp; Practice Information</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">Email</dt>
+                        <dd class="col-sm-8">@doc.Email</dd>
+                        <dt class="col-sm-4 text-muted">Phone Number</dt>
+                        <dd class="col-sm-8">@doc.PhoneNumber</dd>
+                        <dt class="col-sm-4 text-muted">Availability</dt>
+                        <dd class="col-sm-8">@(doc.IsActive ? "Active & Accepting Consultations" : "Currently Inactive")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card cc-card p-4 sticky-lg-top" style="top: 96px;">
+                    <h2 class="h5 fw-bold mb-2">Book an Appointment</h2>
+                    <p class="text-muted small mb-4">
+                        Schedule an in-person or virtual consultation with Dr. @doc.FullName.
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-top border-bottom mb-4">
+                        <span class="text-muted small">Consultation Fee</span>
+                        <span class="fw-bold fs-5 text-teal">$@doc.ConsultationFee.ToString("N2")</span>
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Patient") || User.IsInRole("User")))
+                    {
+                        <a asp-controller="PatientDashboard"
+                           asp-action="BookAppointment"
+                           asp-route-doctorId="@doc.Id"
+                           class="btn btn-primary w-100 btn-lg">
+                            <i class="bi bi-calendar-plus"></i> Book Appointment
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account"
+                           asp-action="Login"
+                           asp-route-returnUrl="@Url.Action("BookAppointment", "PatientDashboard", new { doctorId = doc.Id })"
+                           class="btn btn-primary w-100 btn-lg mb-2">
+                            <i class="bi bi-box-arrow-in-right"></i> Sign In to Book
+                        </a>
+                        <p class="small text-muted text-center mb-0">
+                            New to CureCare? <a asp-controller="Account" asp-action="Register">Create a patient account</a>
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.RelatedDoctors.Any())
+        {
+            <div class="mt-5">
+                <h2 class="h4 fw-bold mb-4">Other @doc.Specialization Specialists</h2>
+                <div class="row g-4">
+                    @foreach (var related in Model.RelatedDoctors)
+                    {
+                        <div class="col-md-4">
+                            <partial name="_DoctorCard" model="new DoctorCardViewModel { Doctor = related }" />
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>

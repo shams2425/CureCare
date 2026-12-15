@@ -76,8 +76,7 @@ public class AuthServices : IAuthServices
         await _userRepository.AddAsync(user);
     }
 
-    public async Task RegisterAsync(
-        RegisterRequestDto registerRequestDto)
+    public async Task RegisterAsync(RegisterRequestDto registerRequestDto)
     {
         // Check whether this email is already registered.
         User? existingUser = await _userRepository

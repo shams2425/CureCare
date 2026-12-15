@@ -1,359 +1,394 @@
-﻿
-using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text.Json;
 using CureCare.Web.Models;
+using CureCare.Web.Services.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CureCare.Web.Controllers;
 
-public class AccountController : Controller
+public class AccountController : BaseController
 {
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IAuthApiService _authApiService;
+    private readonly IDoctorApiService _doctorApiService;
     private readonly IConfiguration _configuration;
 
     public AccountController(
-        IHttpClientFactory httpClientFactory,
+        IAuthApiService authApiService,
+        IDoctorApiService doctorApiService,
         IConfiguration configuration)
     {
-        _httpClientFactory = httpClientFactory;
+        _authApiService = authApiService;
+        _doctorApiService = doctorApiService;
         _configuration = configuration;
     }
 
-    // GET: User Login page
+    // ==================== PATIENT AUTH ====================
+
     [HttpGet]
-    public IActionResult Login()
+    public IActionResult Login(string? returnUrl = null)
     {
+        ViewData["ReturnUrl"] = returnUrl;
         return View();
     }
 
-    // POST: User Login
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> Login(LoginViewModel model)
-    {
-        return LoginByRoleAsync(model, "User", nameof(Login));
-    }
-
-    // GET: Admin Login page
     [HttpGet]
-    public IActionResult AdminLogin()
+    public IActionResult PatientLogin(string? returnUrl = null)
     {
-        return View();
+        ViewData["ReturnUrl"] = returnUrl;
+        return View("Login");
     }
 
-    // POST: Admin Login
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> AdminLogin(LoginViewModel model)
+    public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null, CancellationToken cancellationToken = default)
     {
-        return LoginByRoleAsync(
-            model,
-            "Admin",
-            nameof(AdminLogin));
-    }
-
-    // Shared login logic with role verification
-    private async Task<IActionResult> LoginByRoleAsync(
-        LoginViewModel model,
-        string expectedRole,
-        string viewName)
-    {
+        ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid)
-            return View(viewName, model);
+            return View("Login", model);
 
-        try
+        var loginResult = await _authApiService.LoginAsync(new AuthLoginRequestDto
         {
-            var client = _httpClientFactory.CreateClient("AuthApi");
+            Email = model.Email!,
+            Password = model.Password!
+        }, cancellationToken);
 
-            var response = await client.PostAsJsonAsync(
-                "api/Auth/Login",
-                new
-                {
-                    model.Email,
-                    model.Password
-                });
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    await GetErrorMessage(response));
-
-                return View(viewName, model);
-            }
-
-            var loginResponse =
-                await response.Content.ReadFromJsonAsync<LoginResponseModel>();
-
-            if (loginResponse == null ||
-                loginResponse.Id <= 0 ||
-                string.IsNullOrWhiteSpace(loginResponse.Email) ||
-                string.IsNullOrWhiteSpace(loginResponse.Role))
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Login response is incomplete.");
-
-                return View(viewName, model);
-            }
-
-            // Do not allow User accounts to enter Admin Login,
-            // or Admin accounts to enter User Login.
-            if (!string.Equals(
-                    loginResponse.Role,
-                    expectedRole,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    expectedRole == "Admin"
-                        ? "This account is not registered as an Admin."
-                        : "Please use Admin Login for an Admin account.");
-
-                return View(viewName, model);
-            }
-
-            var displayName = string.IsNullOrWhiteSpace(
-                loginResponse.FullName)
-                    ? loginResponse.Email
-                    : loginResponse.FullName;
-
-            var claims = new List<Claim>
-            {
-                new(
-                    ClaimTypes.NameIdentifier,
-                    loginResponse.Id.ToString()),
-
-                new(
-                    ClaimTypes.Name,
-                    displayName),
-
-                new(
-                    ClaimTypes.Email,
-                    loginResponse.Email),
-
-                new(
-                    ClaimTypes.Role,
-                    loginResponse.Role)
-            };
-
-            var identity = new ClaimsIdentity(
-                claims,
-                "CureCareCookie");
-
-            var principal = new ClaimsPrincipal(identity);
-
-            await HttpContext.SignInAsync(
-                "CureCareCookie",
-                principal,
-                new AuthenticationProperties
-                {
-                    IsPersistent = false,
-                    AllowRefresh = true
-                });
-
-            TempData["SuccessMessage"] = "Login successful.";
-
-            return RedirectToAction("Index", "Home");
-        }
-        catch (HttpRequestException)
+        if (!loginResult.Succeeded || loginResult.Data is null)
         {
-            ModelState.AddModelError(
-                string.Empty,
-                "AuthService is unavailable. Please try again later.");
-
-            return View(viewName, model);
+            ApplyApiErrors(loginResult);
+            return View("Login", model);
         }
-        catch (JsonException)
+
+        var user = loginResult.Data;
+        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
         {
-            ModelState.AddModelError(
-                string.Empty,
-                "AuthService returned an invalid login response.");
-
-            return View(viewName, model);
+            ModelState.AddModelError(string.Empty, "Please use Admin Login for an Admin account.");
+            return View("Login", model);
         }
+
+        var claims = BuildBaseClaims(user, "Patient");
+        await SignInCookieAsync(claims, user.Token);
+
+        TempData["SuccessMessage"] = $"Welcome back, {GetDisplayName(user)}.";
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+
+        return RedirectToAction("Profile", "PatientDashboard");
     }
 
-    // GET: User Registration page
     [HttpGet]
     public IActionResult Register()
     {
         return View();
     }
 
-    // POST: Register a normal User
+    [HttpGet]
+    public IActionResult PatientRegister()
+    {
+        return View("Register");
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
+    public async Task<IActionResult> Register(RegisterViewModel model, CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+            return View("Register", model);
+
+        var registerResult = await _authApiService.RegisterAsync(new AuthRegisterRequestDto
+        {
+            FullName = model.FullName!,
+            Email = model.Email!,
+            Password = model.Password!
+        }, cancellationToken);
+
+        if (!registerResult.Succeeded)
+        {
+            ApplyApiErrors(registerResult);
+            return View("Register", model);
+        }
+
+        TempData["SuccessMessage"] = "Patient account created successfully. Please log in to continue.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    // ==================== DOCTOR AUTH ====================
+
+    [HttpGet]
+    public IActionResult DoctorLogin(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DoctorLogin(LoginViewModel model, string? returnUrl = null, CancellationToken cancellationToken = default)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var loginResult = await _authApiService.LoginAsync(new AuthLoginRequestDto
+        {
+            Email = model.Email!,
+            Password = model.Password!
+        }, cancellationToken);
+
+        if (!loginResult.Succeeded || loginResult.Data is null)
+        {
+            ApplyApiErrors(loginResult);
+            return View(model);
+        }
+
+        var user = loginResult.Data;
+        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(string.Empty, "Please use Admin Login for an Admin account.");
+            return View(model);
+        }
+
+        // Verify doctor profile exists in DoctorService via AuthService UserId
+        var doctorProfileResult = await _doctorApiService.GetDoctorByUserIdAsync(user.Id, cancellationToken);
+        if (!doctorProfileResult.Succeeded || doctorProfileResult.Data is null)
+        {
+            var errorMsg = doctorProfileResult.IsServiceUnavailable
+                ? doctorProfileResult.ErrorMessage!
+                : "No doctor profile is linked to this account yet. Please register as a doctor or sign in via Patient Login.";
+
+            ModelState.AddModelError(string.Empty, errorMsg);
+            return View(model);
+        }
+
+        var doctor = doctorProfileResult.Data;
+        var claims = BuildBaseClaims(user, "Doctor");
+        claims.Add(new Claim("DoctorId", doctor.Id.ToString()));
+        claims.Add(new Claim("ApprovalStatus", doctor.ApprovalStatus));
+
+        await SignInCookieAsync(claims, user.Token);
+
+        TempData["SuccessMessage"] = $"Welcome back, Dr. {doctor.FullName}.";
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+
+        return RedirectToAction("Profile", "DoctorDashboard");
+    }
+
+    [HttpGet]
+    public IActionResult DoctorRegister()
+    {
+        return View(new DoctorRegisterViewModel());
+    }
+
+    /// <summary>
+    /// Registers a doctor account in AuthService, retrieves the created UserId,
+    /// and creates the professional profile in DoctorService (status defaults to Pending).
+    /// Unified backend orchestration via API Gateway/saga remains pending on the backend.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DoctorRegister(DoctorRegisterViewModel model, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
             return View(model);
 
-        try
+        // Step 1: Create AuthService user account
+        var authRegisterResult = await _authApiService.RegisterAsync(new AuthRegisterRequestDto
         {
-            var client = _httpClientFactory.CreateClient("AuthApi");
+            FullName = model.FullName,
+            Email = model.Email,
+            Password = model.Password
+        }, cancellationToken);
 
-            var response = await client.PostAsJsonAsync(
-                "api/Auth/Register",
-                new
-                {
-                    model.FullName,
-                    model.Email,
-                    model.Password
-                });
-
-            if (response.IsSuccessStatusCode)
-            {
-                TempData["SuccessMessage"] =
-                    "Registration successful. Please log in.";
-
-                return RedirectToAction(nameof(Login));
-            }
-
-            ModelState.AddModelError(
-                string.Empty,
-                await GetErrorMessage(response));
-
+        if (!authRegisterResult.Succeeded)
+        {
+            ApplyApiErrors(authRegisterResult);
             return View(model);
         }
-        catch (HttpRequestException)
+
+        // Step 2: Obtain the newly created UserId via AuthService login
+        // (Pending unified backend doctor registration orchestration)
+        var authLoginResult = await _authApiService.LoginAsync(new AuthLoginRequestDto
+        {
+            Email = model.Email,
+            Password = model.Password
+        }, cancellationToken);
+
+        if (!authLoginResult.Succeeded || authLoginResult.Data is null || authLoginResult.Data.Id <= 0)
         {
             ModelState.AddModelError(
                 string.Empty,
-                "AuthService is unavailable. Please try again later.");
-
+                "Your login account was created in AuthService, but we could not retrieve your UserId to complete DoctorService registration. Please contact support.");
             return View(model);
         }
+
+        // Step 3: Create Doctor profile in DoctorService (ApprovalStatus = Pending)
+        var doctorResult = await _doctorApiService.RegisterDoctorProfileAsync(new CreateDoctorRequestDto
+        {
+            UserId = authLoginResult.Data.Id,
+            FullName = model.FullName,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber,
+            Qualification = model.Qualification,
+            Specialization = model.Specialization,
+            ExperienceYears = model.ExperienceYears,
+            ConsultationFee = model.ConsultationFee,
+            City = model.City,
+            ProfileImageUrl = string.IsNullOrWhiteSpace(model.ProfileImageUrl) ? null : model.ProfileImageUrl.Trim()
+        }, cancellationToken);
+
+        if (!doctorResult.Succeeded)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                $"Auth account created, but DoctorService profile creation failed: {doctorResult.ErrorMessage}");
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] =
+            "Doctor registration submitted! Your profile is currently Pending admin approval. You can sign in to view your approval status.";
+        return RedirectToAction(nameof(DoctorLogin));
     }
 
-    // GET: Admin Registration page
+    // ==================== ADMIN AUTH ====================
+
+    [HttpGet]
+    public IActionResult AdminLogin(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdminLogin(LoginViewModel model, string? returnUrl = null, CancellationToken cancellationToken = default)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var loginResult = await _authApiService.LoginAsync(new AuthLoginRequestDto
+        {
+            Email = model.Email!,
+            Password = model.Password!
+        }, cancellationToken);
+
+        if (!loginResult.Succeeded || loginResult.Data is null)
+        {
+            ApplyApiErrors(loginResult);
+            return View(model);
+        }
+
+        var user = loginResult.Data;
+        if (!string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(string.Empty, "This account is not registered as an Admin.");
+            return View(model);
+        }
+
+        var claims = BuildBaseClaims(user, "Admin");
+        await SignInCookieAsync(claims, user.Token);
+
+        TempData["SuccessMessage"] = $"Welcome back, {GetDisplayName(user)}.";
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return Redirect(returnUrl);
+
+        return RedirectToAction("Overview", "AdminDashboard");
+    }
+
     [HttpGet]
     public IActionResult RegisterAdmin()
     {
         return View();
     }
 
-    // POST: Register an Admin through AuthService
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RegisterAdmin(RegisterViewModel model)
+    public async Task<IActionResult> RegisterAdmin(RegisterViewModel model, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
             return View(model);
 
         var setupSecret = _configuration["AdminSetup:Secret"];
-
         if (string.IsNullOrWhiteSpace(setupSecret))
         {
-            ModelState.AddModelError(
-                string.Empty,
-                "Admin registration is not configured.");
-
+            ModelState.AddModelError(string.Empty, "Admin registration is not configured.");
             return View(model);
         }
 
-        try
+        var registerResult = await _authApiService.RegisterAdminAsync(new AuthRegisterRequestDto
         {
-            var client = _httpClientFactory.CreateClient("AuthApi");
+            FullName = model.FullName!,
+            Email = model.Email!,
+            Password = model.Password!
+        }, setupSecret, cancellationToken);
 
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                "api/Auth/RegisterAdmin")
-            {
-                Content = JsonContent.Create(new
-                {
-                    model.FullName,
-                    model.Email,
-                    model.Password
-                })
-            };
-
-            request.Headers.Add(
-                "X-Admin-Setup-Secret",
-                setupSecret);
-
-            var response = await client.SendAsync(request);
-
-            if (response.IsSuccessStatusCode)
-            {
-                TempData["SuccessMessage"] =
-                    "Admin registered successfully. Please log in.";
-
-                return RedirectToAction(nameof(AdminLogin));
-            }
-
-            ModelState.AddModelError(
-                string.Empty,
-                await GetErrorMessage(response));
-
-            return View(model);
-        }
-        catch (HttpRequestException)
+        if (!registerResult.Succeeded)
         {
-            ModelState.AddModelError(
-                string.Empty,
-                "AuthService is unavailable. Please try again later.");
-
+            ApplyApiErrors(registerResult);
             return View(model);
         }
+
+        TempData["SuccessMessage"] = "Admin registered successfully. Please log in.";
+        return RedirectToAction(nameof(AdminLogin));
     }
 
-    // POST: Logout
+    // ==================== SHARED ====================
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync("CureCareCookie");
-
-        TempData["SuccessMessage"] =
-            "You have logged out successfully.";
-
-        return RedirectToAction(nameof(Login));
+        HttpContext.Session.Clear();
+        TempData["SuccessMessage"] = "You have logged out successfully.";
+        return RedirectToAction("Index", "Home");
     }
 
-    // GET: Access Denied
     [HttpGet]
     public IActionResult AccessDenied()
     {
         return View();
     }
 
-    // Read error messages returned by AuthService
-    private static async Task<string> GetErrorMessage(
-        HttpResponseMessage response)
+    private static string GetDisplayName(LoginResponseModel user) =>
+        string.IsNullOrWhiteSpace(user.FullName)
+            ? (user.Email ?? "User")
+            : user.FullName;
+
+    private static List<Claim> BuildBaseClaims(LoginResponseModel user, string portalRole)
     {
-        var content = await response.Content.ReadAsStringAsync();
-
-        if (string.IsNullOrWhiteSpace(content))
+        return new List<Claim>
         {
-            return $"Request failed with status code {(int)response.StatusCode}.";
-        }
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, GetDisplayName(user)),
+            new(ClaimTypes.Email, user.Email ?? string.Empty),
+            new(ClaimTypes.Role, portalRole),
+            new("AuthServiceRole", user.Role ?? "User")
+        };
+    }
 
-        try
+    private async Task SignInCookieAsync(IEnumerable<Claim> claims, string? jwtToken)
+    {
+        var identity = new ClaimsIdentity(claims, "CureCareCookie");
+        var principal = new ClaimsPrincipal(identity);
+        var properties = new AuthenticationProperties
         {
-            using var document = JsonDocument.Parse(content);
-            var root = document.RootElement;
+            IsPersistent = false,
+            AllowRefresh = true
+        };
 
-            if (root.TryGetProperty("message", out var message) ||
-                root.TryGetProperty("Message", out message))
+        // Store future JWT access token when AuthService begins issuing tokens
+        if (!string.IsNullOrWhiteSpace(jwtToken))
+        {
+            properties.StoreTokens(new[]
             {
-                return message.GetString()
-                    ?? "The request could not be completed.";
-            }
-
-            if (root.TryGetProperty("title", out var title))
-            {
-                return title.GetString()
-                    ?? "The request could not be completed.";
-            }
-        }
-        catch (JsonException)
-        {
-            // Return a generic message for non-JSON responses.
+                new AuthenticationToken { Name = "access_token", Value = jwtToken }
+            });
         }
 
-        return "The request could not be completed. Please check your details.";
+        await HttpContext.SignInAsync("CureCareCookie", principal, properties);
     }
 }

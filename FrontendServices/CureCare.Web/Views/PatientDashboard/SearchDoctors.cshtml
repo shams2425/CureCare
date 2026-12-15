@@ -1,0 +1,73 @@
+@model PatientSearchDoctorsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Search Doctors";
+}
+
+<div class="card cc-card p-4 mb-4">
+    <form asp-controller="PatientDashboard" asp-action="SearchDoctors" method="get" class="cc-loading-form">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="ptDocName" class="form-label">Doctor Name</label>
+                <input type="text" id="ptDocName" name="name" value="@Model.Name" class="form-control" placeholder="Search by doctor name..." />
+            </div>
+            <div class="col-md-3">
+                <label for="ptDocSpec" class="form-label">Specialization</label>
+                <select id="ptDocSpec" name="specialization" class="form-select">
+                    <option value="">All Specializations</option>
+                    @foreach (var spec in Model.AvailableSpecializations)
+                    {
+                        <option value="@spec" selected="@(string.Equals(Model.Specialization, spec, StringComparison.OrdinalIgnoreCase))">@spec</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="ptDocCity" class="form-label">City</label>
+                <select id="ptDocCity" name="city" class="form-select">
+                    <option value="">All Cities</option>
+                    @foreach (var city in Model.AvailableCities)
+                    {
+                        <option value="@city" selected="@(string.Equals(Model.City, city, StringComparison.OrdinalIgnoreCase))">@city</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-grid gap-2">
+                <button type="submit" class="btn btn-primary" data-loading-text="Searching...">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Unavailable",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else if (Model.Doctors.Any())
+{
+    <div class="row g-4">
+        @foreach (var doctor in Model.Doctors)
+        {
+            <div class="col-md-6 col-xl-4">
+                <partial name="_DoctorCard" model="new DoctorCardViewModel { Doctor = doctor }" />
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="card cc-card">
+        <div class="cc-empty-state">
+            <i class="bi bi-search-heart"></i>
+            <h2 class="h5 fw-bold mt-3">No Approved Doctors Found</h2>
+            <p class="text-muted mb-3">Adjust your search criteria or clear filters to browse all active specialists.</p>
+            <a asp-controller="PatientDashboard" asp-action="SearchDoctors" class="btn btn-outline-primary btn-sm">Clear Filters</a>
+        </div>
+    </div>
+}

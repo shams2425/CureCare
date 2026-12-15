@@ -6,7 +6,7 @@
         public Guid Id { get; set; }
 
         // AuthService account ID of the doctor
-        public Guid UserId { get; set; }
+        public int UserId { get; set; }
 
         // Personal details
         public string FullName { get; set; }

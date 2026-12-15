@@ -48,8 +48,8 @@ namespace DoctorService.API.Controllers
         }
 
         // Get doctor profile using AuthService User ID.
-        [HttpGet("user/{userId:guid}")]
-        public async Task<IActionResult> GetDoctorByUserId(Guid userId)
+        [HttpGet("user/{userId:int}")]
+        public async Task<IActionResult> GetDoctorByUserId(int userId)
         {
             var doctor = await _doctorService.GetDoctorByUserIdAsync(userId);
 

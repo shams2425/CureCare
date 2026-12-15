@@ -1,0 +1,91 @@
+@model AdminManagePatientsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Manage Patients";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <form asp-controller="AdminDashboard" asp-action="ManagePatients" method="get" class="d-flex gap-2 flex-grow-1" style="max-width: 520px;">
+        <input type="search" name="searchQuery" value="@Model.SearchQuery" class="form-control"
+               placeholder="Search by patient name, phone, or blood group..." />
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+        @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+        {
+            <a asp-controller="AdminDashboard" asp-action="ManagePatients" class="btn btn-outline-secondary">Clear</a>
+        }
+    </form>
+
+    <a asp-controller="Patients" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-person-plus-fill"></i> Register Patient
+    </a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "PatientService Error",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else
+{
+    <div class="card cc-card">
+        <div class="card-body p-0">
+            @if (Model.Patients.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Date of Birth</th>
+                                <th>Gender</th>
+                                <th>Blood Group</th>
+                                <th>Phone</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Patients)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@p.FullName</td>
+                                    <td>@p.DateOfBirth.ToString("dd MMM yyyy")</td>
+                                    <td>@p.Gender</td>
+                                    <td>
+                                        <span class="badge bg-teal-soft text-teal">@(string.IsNullOrWhiteSpace(p.BloodGroup) ? "N/A" : p.BloodGroup)</span>
+                                    </td>
+                                    <td>@p.PhoneNumber</td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1">
+                                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-controller="Patients" asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a asp-controller="Patients" asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="cc-empty-state">
+                    <i class="bi bi-people"></i>
+                    <h2 class="h5 fw-bold mt-3">No Patients Found</h2>
+                    <p class="text-muted mb-3">Register a new patient record in PatientService to get started.</p>
+                    <a asp-controller="Patients" asp-action="Create" class="btn btn-primary btn-sm">Register Patient</a>
+                </div>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,224 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var portalName = User.IsInRole("Admin")
+        ? "Admin Control Center"
+        : User.IsInRole("Doctor")
+            ? "Doctor Portal"
+            : "Patient Portal";
+
+    var roleLabel = User.IsInRole("Admin")
+        ? "Administrator"
+        : User.IsInRole("Doctor")
+            ? "Doctor"
+            : "Patient";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @portalName | CureCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="cc-dashboard-body">
+    <div class="cc-dashboard-shell">
+        <!-- Desktop Sidebar -->
+        <aside class="cc-sidebar d-none d-lg-flex flex-column" aria-label="Portal Navigation">
+            <div class="cc-sidebar-header">
+                <a class="cc-brand text-decoration-none" asp-controller="Home" asp-action="Index">
+                    <span class="cc-brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
+                    <span>Cure<span class="text-teal">Care</span></span>
+                </a>
+                <span class="cc-portal-pill mt-2">@portalName</span>
+            </div>
+
+            <nav class="cc-sidebar-nav flex-grow-1">
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="cc-nav-section-label">Administration</div>
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "Overview" ? "active" : "")"
+                       asp-controller="AdminDashboard" asp-action="Overview">
+                        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard Overview</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "ManageDoctors" ? "active" : "")"
+                       asp-controller="AdminDashboard" asp-action="ManageDoctors">
+                        <i class="bi bi-people-fill"></i><span>Manage Doctors</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "DoctorApprovals" ? "active" : "")"
+                       asp-controller="AdminDashboard" asp-action="DoctorApprovals">
+                        <i class="bi bi-patch-check-fill"></i><span>Doctor Approvals</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "ManagePatients" || currentController == "Patients" ? "active" : "")"
+                       asp-controller="AdminDashboard" asp-action="ManagePatients">
+                        <i class="bi bi-person-vcard-fill"></i><span>Manage Patients</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "ManageAppointments" ? "active" : "")"
+                       asp-controller="AdminDashboard" asp-action="ManageAppointments">
+                        <i class="bi bi-calendar2-week-fill"></i><span>Manage Appointments</span>
+                    </a>
+                }
+                else if (User.IsInRole("Doctor"))
+                {
+                    <div class="cc-nav-section-label">Doctor Workspace</div>
+                    <a class="cc-sidebar-link @(currentController == "DoctorDashboard" && currentAction == "Profile" ? "active" : "")"
+                       asp-controller="DoctorDashboard" asp-action="Profile">
+                        <i class="bi bi-person-badge-fill"></i><span>Doctor Profile</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "DoctorDashboard" && currentAction == "EditProfile" ? "active" : "")"
+                       asp-controller="DoctorDashboard" asp-action="EditProfile">
+                        <i class="bi bi-pencil-square"></i><span>Edit Profile</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "DoctorDashboard" && currentAction == "AppointmentRequests" ? "active" : "")"
+                       asp-controller="DoctorDashboard" asp-action="AppointmentRequests">
+                        <i class="bi bi-inbox-fill"></i><span>Appointment Requests</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "DoctorDashboard" && currentAction == "MyAppointments" ? "active" : "")"
+                       asp-controller="DoctorDashboard" asp-action="MyAppointments">
+                        <i class="bi bi-calendar-check-fill"></i><span>My Appointments</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "DoctorDashboard" && currentAction == "ApprovalStatus" ? "active" : "")"
+                       asp-controller="DoctorDashboard" asp-action="ApprovalStatus">
+                        <i class="bi bi-shield-check"></i><span>Approval Status</span>
+                    </a>
+                }
+                else
+                {
+                    <div class="cc-nav-section-label">Patient Workspace</div>
+                    <a class="cc-sidebar-link @(currentController == "PatientDashboard" && currentAction == "Profile" ? "active" : "")"
+                       asp-controller="PatientDashboard" asp-action="Profile">
+                        <i class="bi bi-person-circle"></i><span>Patient Profile</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "PatientDashboard" && currentAction == "SearchDoctors" ? "active" : "")"
+                       asp-controller="PatientDashboard" asp-action="SearchDoctors">
+                        <i class="bi bi-search-heart"></i><span>Search Doctors</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "PatientDashboard" && currentAction == "BookAppointment" ? "active" : "")"
+                       asp-controller="PatientDashboard" asp-action="BookAppointment">
+                        <i class="bi bi-calendar-plus"></i><span>Book Appointment</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "PatientDashboard" && currentAction == "MyAppointments" ? "active" : "")"
+                       asp-controller="PatientDashboard" asp-action="MyAppointments">
+                        <i class="bi bi-calendar2-check"></i><span>My Appointments</span>
+                    </a>
+                    <a class="cc-sidebar-link @(currentController == "PatientDashboard" && currentAction == "AppointmentHistory" ? "active" : "")"
+                       asp-controller="PatientDashboard" asp-action="AppointmentHistory">
+                        <i class="bi bi-clock-history"></i><span>Appointment History</span>
+                    </a>
+                }
+
+                <div class="cc-nav-section-label mt-4">Public Website</div>
+                <a class="cc-sidebar-link" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-house-door"></i><span>Hospital Home</span>
+                </a>
+                <a class="cc-sidebar-link" asp-controller="Doctors" asp-action="Index">
+                    <i class="bi bi-hospital"></i><span>Public Doctor Directory</span>
+                </a>
+            </nav>
+
+            <div class="cc-sidebar-footer">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="cc-avatar-circle">@((User.Identity?.Name ?? "U").Substring(0, 1).ToUpperInvariant())</div>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold text-truncate small">@User.Identity?.Name</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">@roleLabel</div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                        <i class="bi bi-box-arrow-right"></i> Sign Out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Mobile Offcanvas Sidebar -->
+        <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobilePortalSidebar" aria-labelledby="mobilePortalSidebarLabel">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title fw-bold" id="mobilePortalSidebarLabel">
+                    <i class="bi bi-heart-pulse-fill text-teal me-2"></i>CureCare @portalName
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column p-3">
+                <nav class="cc-sidebar-nav flex-grow-1">
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="cc-sidebar-link" asp-controller="AdminDashboard" asp-action="Overview"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard Overview</span></a>
+                        <a class="cc-sidebar-link" asp-controller="AdminDashboard" asp-action="ManageDoctors"><i class="bi bi-people-fill"></i><span>Manage Doctors</span></a>
+                        <a class="cc-sidebar-link" asp-controller="AdminDashboard" asp-action="DoctorApprovals"><i class="bi bi-patch-check-fill"></i><span>Doctor Approvals</span></a>
+                        <a class="cc-sidebar-link" asp-controller="AdminDashboard" asp-action="ManagePatients"><i class="bi bi-person-vcard-fill"></i><span>Manage Patients</span></a>
+                        <a class="cc-sidebar-link" asp-controller="AdminDashboard" asp-action="ManageAppointments"><i class="bi bi-calendar2-week-fill"></i><span>Manage Appointments</span></a>
+                    }
+                    else if (User.IsInRole("Doctor"))
+                    {
+                        <a class="cc-sidebar-link" asp-controller="DoctorDashboard" asp-action="Profile"><i class="bi bi-person-badge-fill"></i><span>Doctor Profile</span></a>
+                        <a class="cc-sidebar-link" asp-controller="DoctorDashboard" asp-action="EditProfile"><i class="bi bi-pencil-square"></i><span>Edit Profile</span></a>
+                        <a class="cc-sidebar-link" asp-controller="DoctorDashboard" asp-action="AppointmentRequests"><i class="bi bi-inbox-fill"></i><span>Appointment Requests</span></a>
+                        <a class="cc-sidebar-link" asp-controller="DoctorDashboard" asp-action="MyAppointments"><i class="bi bi-calendar-check-fill"></i><span>My Appointments</span></a>
+                        <a class="cc-sidebar-link" asp-controller="DoctorDashboard" asp-action="ApprovalStatus"><i class="bi bi-shield-check"></i><span>Approval Status</span></a>
+                    }
+                    else
+                    {
+                        <a class="cc-sidebar-link" asp-controller="PatientDashboard" asp-action="Profile"><i class="bi bi-person-circle"></i><span>Patient Profile</span></a>
+                        <a class="cc-sidebar-link" asp-controller="PatientDashboard" asp-action="SearchDoctors"><i class="bi bi-search-heart"></i><span>Search Doctors</span></a>
+                        <a class="cc-sidebar-link" asp-controller="PatientDashboard" asp-action="BookAppointment"><i class="bi bi-calendar-plus"></i><span>Book Appointment</span></a>
+                        <a class="cc-sidebar-link" asp-controller="PatientDashboard" asp-action="MyAppointments"><i class="bi bi-calendar2-check"></i><span>My Appointments</span></a>
+                        <a class="cc-sidebar-link" asp-controller="PatientDashboard" asp-action="AppointmentHistory"><i class="bi bi-clock-history"></i><span>Appointment History</span></a>
+                    }
+                    <hr />
+                    <a class="cc-sidebar-link" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i><span>Hospital Home</span></a>
+                </nav>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-box-arrow-right"></i> Sign Out
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="cc-dashboard-main">
+            <header class="cc-dashboard-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
+                            data-bs-toggle="offcanvas" data-bs-target="#mobilePortalSidebar" aria-label="Open menu">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h1 class="h5 mb-0 fw-bold">@ViewData["Title"]</h1>
+                        <span class="text-muted small d-none d-sm-inline">@portalName</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-teal-soft text-teal d-none d-sm-inline-flex align-items-center px-3 py-2">
+                        <i class="bi bi-person-check me-1"></i> @User.Identity?.Name
+                    </span>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-globe2"></i><span class="d-none d-md-inline ms-1">Public Site</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="cc-dashboard-content" role="main">
+                <partial name="_StatusAlerts" />
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

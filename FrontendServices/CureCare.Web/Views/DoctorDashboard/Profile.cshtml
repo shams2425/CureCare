@@ -1,0 +1,116 @@
+@model DoctorDashboardViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Doctor Profile";
+    var doc = Model.Doctor;
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Notice",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else if (doc is not null)
+{
+    <!-- Status & Quick KPIs -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Approval Status</span>
+                        <div class="mt-2"><partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" /></div>
+                    </div>
+                    <div class="cc-portal-icon bg-teal-soft text-teal"><i class="bi bi-patch-check-fill"></i></div>
+                </div>
+                <a asp-controller="DoctorDashboard" asp-action="ApprovalStatus" class="small fw-semibold d-inline-block mt-3">
+                    View verification details <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Appointment Requests</span>
+                        <div class="cc-stat-value">@(Model.AppointmentsPendingIntegration ? "Pending API" : Model.PendingRequestsCount.ToString())</div>
+                    </div>
+                    <div class="cc-portal-icon bg-blue-soft text-blue"><i class="bi bi-inbox-fill"></i></div>
+                </div>
+                <a asp-controller="DoctorDashboard" asp-action="AppointmentRequests" class="small fw-semibold d-inline-block mt-3">
+                    Review requests <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Confirmed Appointments</span>
+                        <div class="cc-stat-value">@(Model.AppointmentsPendingIntegration ? "Pending API" : Model.ConfirmedAppointmentsCount.ToString())</div>
+                    </div>
+                    <div class="cc-portal-icon bg-teal-soft text-teal"><i class="bi bi-calendar2-check-fill"></i></div>
+                </div>
+                <a asp-controller="DoctorDashboard" asp-action="MyAppointments" class="small fw-semibold d-inline-block mt-3">
+                    Open schedule <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Profile Card -->
+    <div class="card cc-card p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-4 border-bottom">
+            <div class="d-flex align-items-center gap-3">
+                <div class="cc-doctor-avatar-lg">
+                    @(string.Join("", doc.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0]))))
+                </div>
+                <div>
+                    <span class="badge bg-teal-soft text-teal mb-1">@doc.Specialization</span>
+                    <h2 class="h4 fw-bold mb-1">Dr. @doc.FullName</h2>
+                    <p class="text-muted small mb-0">@doc.Qualification &bull; @doc.City</p>
+                </div>
+            </div>
+            <a asp-controller="DoctorDashboard" asp-action="EditProfile" class="btn btn-primary">
+                <i class="bi bi-pencil-square"></i> Edit Profile
+            </a>
+        </div>
+
+        <div class="row g-4 pt-4">
+            <div class="col-md-6">
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Contact &amp; Account</h3>
+                <dl class="row small mb-0">
+                    <dt class="col-sm-4 text-muted">Doctor ID</dt>
+                    <dd class="col-sm-8"><code>@doc.Id</code></dd>
+                    <dt class="col-sm-4 text-muted">Auth User ID</dt>
+                    <dd class="col-sm-8">#@doc.UserId</dd>
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">@doc.Email</dd>
+                    <dt class="col-sm-4 text-muted">Phone</dt>
+                    <dd class="col-sm-8">@doc.PhoneNumber</dd>
+                </dl>
+            </div>
+            <div class="col-md-6">
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Practice Metrics</h3>
+                <dl class="row small mb-0">
+                    <dt class="col-sm-5 text-muted">Experience</dt>
+                    <dd class="col-sm-7 fw-semibold">@doc.ExperienceYears Years</dd>
+                    <dt class="col-sm-5 text-muted">Consultation Fee</dt>
+                    <dd class="col-sm-7 fw-semibold text-teal">$@doc.ConsultationFee.ToString("N2")</dd>
+                    <dt class="col-sm-5 text-muted">Directory Visibility</dt>
+                    <dd class="col-sm-7">
+                        @(string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase) && doc.IsActive
+                            ? "Visible in Public Search"
+                            : "Hidden until Approved & Active")
+                    </dd>
+                    <dt class="col-sm-5 text-muted">Profile Created</dt>
+                    <dd class="col-sm-7">@doc.CreatedAt.ToString("dd MMM yyyy")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+}

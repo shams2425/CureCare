@@ -7,9 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Register API controllers.
 builder.Services.AddControllers();
 
-// Register BLL, AutoMapper and DAL dependencies.
+// Register BLL and AutoMapper dependencies.
 builder.Services.AddBusinessLogicLayer();
-builder.Services.AddDataAccessLayer(builder.Configuration);
+
+// Register DAL dependencies.
+builder.Services.AddDataAccessLayer();
 
 // Register Swagger services.
 builder.Services.AddEndpointsApiExplorer();

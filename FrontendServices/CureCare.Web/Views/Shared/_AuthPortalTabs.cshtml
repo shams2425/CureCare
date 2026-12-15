@@ -1,0 +1,16 @@
+@model string
+
+<div class="cc-auth-tabs mb-4" role="tablist" aria-label="Select Portal">
+    <a asp-controller="Account" asp-action="Login"
+       class="cc-auth-tab @(Model == "Patient" ? "active" : "")">
+        <i class="bi bi-person-heart"></i> Patient
+    </a>
+    <a asp-controller="Account" asp-action="DoctorLogin"
+       class="cc-auth-tab @(Model == "Doctor" ? "active" : "")">
+        <i class="bi bi-clipboard2-pulse"></i> Doctor
+    </a>
+    <a asp-controller="Account" asp-action="AdminLogin"
+       class="cc-auth-tab @(Model == "Admin" ? "active" : "")">
+        <i class="bi bi-shield-lock"></i> Admin
+    </a>
+</div>

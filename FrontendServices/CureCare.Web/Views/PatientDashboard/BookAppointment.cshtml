@@ -1,0 +1,127 @@
+@model BookAppointmentViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Book Appointment";
+}
+
+@if (Model.IsAppointmentServicePending)
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "AppointmentService Integration Pending",
+        Message = "Doctor selection is live from DoctorService, while appointment booking persistence awaits the AppointmentService microservice / API Gateway endpoint configuration.",
+        Variant = "info",
+        IconClass = "bi-plug-fill"
+    }' />
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card cc-card p-4">
+            <h2 class="h5 fw-bold mb-1">Schedule a Consultation</h2>
+            <p class="text-muted small mb-4">Choose an approved &amp; active CureCare specialist and preferred consultation slot.</p>
+
+            <form asp-controller="PatientDashboard" asp-action="BookAppointment" method="post" class="cc-loading-form">
+                @Html.AntiForgeryToken()
+                <input asp-for="PatientId" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="DoctorId" class="form-label"></label>
+                        <select asp-for="DoctorId" class="form-select">
+                            <option value="">-- Select Approved Doctor --</option>
+                            @foreach (var doc in Model.AvailableDoctors)
+                            {
+                                <option value="@doc.Id">
+                                    Dr. @doc.FullName — @doc.Specialization (@doc.City) - $@doc.ConsultationFee.ToString("N0")
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="DoctorId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="PatientName" class="form-label"></label>
+                        <input asp-for="PatientName" class="form-control" />
+                        <span asp-validation-for="PatientName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="AppointmentDate" class="form-label"></label>
+                        <input asp-for="AppointmentDate" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="TimeSlot" class="form-label"></label>
+                        <select asp-for="TimeSlot" class="form-select">
+                            <option value="">Select time slot</option>
+                            <option value="09:00 AM - 09:30 AM">09:00 AM - 09:30 AM</option>
+                            <option value="10:30 AM - 11:00 AM">10:30 AM - 11:00 AM</option>
+                            <option value="12:00 PM - 12:30 PM">12:00 PM - 12:30 PM</option>
+                            <option value="02:30 PM - 03:00 PM">02:30 PM - 03:00 PM</option>
+                            <option value="04:30 PM - 05:00 PM">04:30 PM - 05:00 PM</option>
+                        </select>
+                        <span asp-validation-for="TimeSlot" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="VisitType" class="form-label"></label>
+                        <select asp-for="VisitType" class="form-select">
+                            <option value="In-Person">In-Person Visit</option>
+                            <option value="Video Consultation">Video Consultation</option>
+                            <option value="Follow-Up">Follow-Up</option>
+                        </select>
+                        <span asp-validation-for="VisitType" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <textarea asp-for="Reason" rows="4" class="form-control" placeholder="Briefly describe symptoms or consultation purpose..."></textarea>
+                        <span asp-validation-for="Reason" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" data-loading-text="Submitting request...">
+                        <i class="bi bi-calendar-check"></i> Request Appointment
+                    </button>
+                    <a asp-controller="PatientDashboard" asp-action="SearchDoctors" class="btn btn-outline-secondary">
+                        Browse Doctors
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        @if (Model.SelectedDoctor is not null)
+        {
+            <div class="card cc-card p-4">
+                <span class="badge bg-teal-soft text-teal align-self-start mb-2">Selected Specialist</span>
+                <h3 class="h5 fw-bold mb-1">Dr. @Model.SelectedDoctor.FullName</h3>
+                <p class="text-muted small mb-3">@Model.SelectedDoctor.Qualification &bull; @Model.SelectedDoctor.Specialization</p>
+                <ul class="list-unstyled small d-grid gap-2 mb-0">
+                    <li><i class="bi bi-geo-alt text-teal me-2"></i>@Model.SelectedDoctor.City</li>
+                    <li><i class="bi bi-briefcase-medical text-teal me-2"></i>@Model.SelectedDoctor.ExperienceYears years experience</li>
+                    <li><i class="bi bi-cash-coin text-teal me-2"></i>Fee: <strong>$@Model.SelectedDoctor.ConsultationFee.ToString("N2")</strong></li>
+                </ul>
+            </div>
+        }
+        else
+        {
+            <div class="card cc-card p-4">
+                <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle text-teal me-1"></i> Booking Guidelines</h3>
+                <ul class="small text-muted ps-3 mb-0 d-grid gap-2">
+                    <li>Only Admin-approved &amp; active physicians are listed.</li>
+                    <li>Complete your Patient Profile so clinicians can review your demographics.</li>
+                    <li>Appointments appear under My Appointments once AppointmentService is live.</li>
+                </ul>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

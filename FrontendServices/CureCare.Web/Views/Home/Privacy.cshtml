@@ -1,6 +1,26 @@
 ﻿@{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<section class="cc-page-hero">
+    <div class="container">
+        <span class="cc-eyebrow">PRIVACY &amp; SECURITY</span>
+        <h1 class="fw-bold mt-2 mb-2">CureCare Privacy Policy</h1>
+        <p class="text-muted mb-0">How CureCare handles account credentials, patient records, and physician profiles.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="card cc-card p-4 p-lg-5">
+            <h2 class="h5 fw-bold">1. Account &amp; Authentication Data</h2>
+            <p class="text-muted">User accounts and password hashes are managed exclusively by AuthService. Passwords are never stored in plain text by the web frontend.</p>
+
+            <h2 class="h5 fw-bold mt-4">2. Patient Clinical Records</h2>
+            <p class="text-muted">Patient demographic and medical contact information is persisted and managed via PatientService APIs over encrypted transport.</p>
+
+            <h2 class="h5 fw-bold mt-4">3. Doctor Verification</h2>
+            <p class="text-muted mb-0">Only doctors approved by CureCare administrators and marked as active are displayed in public searches.</p>
+        </div>
+    </div>
+</section>

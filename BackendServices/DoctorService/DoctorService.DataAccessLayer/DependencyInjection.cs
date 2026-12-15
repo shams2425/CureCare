@@ -8,10 +8,12 @@ namespace DoctorService.DataAccessLayer;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddDataAccessLayer(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddDataAccessLayer(this IServiceCollection services)
     {
         services.AddScoped<DapperDbContext>();
+
         services.AddScoped<IDoctorRepository, DoctorRepository>();
+
         return services;
     }
 }

@@ -2,7 +2,6 @@
 using DoctorService.BusinessLogicLayer.DTOs;
 using DoctorService.BusinessLogicLayer.ServiceContracts;
 using DoctorService.DataAccessLayer.Entities;
-using DoctorService.DataAccessLayer.Repositories;
 using DoctorService.DataAccessLayer.RepositoryContracts;
 
 namespace DoctorService.BusinessLogicLayer.Services;
@@ -21,14 +20,14 @@ public class DoctorServices : IDoctorService
     // Get all doctor profiles
     public async Task<IEnumerable<DoctorResponseDto>> GetAllDoctorsAsync()
     {
-      var doctor = await _repo.GetAllAsync();
+        var doctor = await _repo.GetAllAsync();
         return _mapper.Map<IEnumerable<DoctorResponseDto>>(doctor);
     }
 
     // Get doctor profile by Doctor ID
     public async Task<DoctorResponseDto?> GetDoctorByIdAsync(Guid id)
     {
-      var doctor =  await _repo.GetByIdAsync(id);
+        var doctor = await _repo.GetByIdAsync(id);
         if (doctor == null)
         {
             return null;
@@ -37,9 +36,9 @@ public class DoctorServices : IDoctorService
     }
 
     // Get doctor profile using AuthService User ID
-    public async Task<DoctorResponseDto?> GetDoctorByUserIdAsync(Guid userId)
+    public async Task<DoctorResponseDto?> GetDoctorByUserIdAsync(int userId)
     {
-      var doctor = await _repo.GetByUserIdAsync(userId);
+        var doctor = await _repo.GetByUserIdAsync(userId);
         if (doctor == null)
         {
             return null;
@@ -51,17 +50,17 @@ public class DoctorServices : IDoctorService
     public async Task<DoctorResponseDto> RegisterDoctorAsync(CreateDoctorDto doctorDto)
     {
         // check wheter the AuthService UserId is valid
-        if (doctorDto.UserId == Guid.Empty)
+        if (doctorDto.UserId <= 0)
         {
             throw new ArgumentException("UserId is invalid");
         }
 
         // Prevent duplicate doctor profiles
-       if( await _repo.ExistsByUserIdAsync(doctorDto.UserId))
+        if (await _repo.ExistsByUserIdAsync(doctorDto.UserId))
         {
             throw new ArgumentException("Doctor profile is already exists.");
         }
-       Doctor doctor = _mapper.Map<Doctor>(doctorDto);
+        Doctor doctor = _mapper.Map<Doctor>(doctorDto);
 
         doctor.Id = Guid.NewGuid();
         doctor.ApprovalStatus = "Pending";
@@ -97,7 +96,7 @@ public class DoctorServices : IDoctorService
     public async Task<bool> UpdateApprovalStatusAsync(Guid id, string status)
     {
         // validate approval status
-        if(status != "Approved" && status != "Rejected" && status != "Pending")
+        if (status != "Approved" && status != "Rejected" && status != "Pending")
         {
             throw new ArgumentException("Invalid approval status.");
         }
@@ -119,7 +118,7 @@ public class DoctorServices : IDoctorService
         {
             return null;
         }
-        _mapper.Map(doctorDto,doctor);
+        _mapper.Map(doctorDto, doctor);
 
         doctor.UpdatedAt = DateTime.UtcNow;
 

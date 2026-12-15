@@ -1,0 +1,8 @@
+@model AppointmentListViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = Model.PageTitle;
+}
+
+<p class="text-muted mb-4">@Model.PageSubtitle</p>
+<partial name="_AppointmentTable" model="Model" />

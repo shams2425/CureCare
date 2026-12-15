@@ -1,0 +1,188 @@
+@model AdminDashboardViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Dashboard Overview";
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.DoctorServiceError))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Unavailable",
+        Message = Model.DoctorServiceError,
+        Variant = "warning",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.PatientServiceError))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "PatientService Unavailable",
+        Message = Model.PatientServiceError,
+        Variant = "warning",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+
+<!-- KPI Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cc-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="cc-stat-label">Total Doctors</span>
+                    <div class="cc-stat-value">@Model.TotalDoctors</div>
+                    <span class="small text-muted">@Model.ApprovedDoctors approved &bull; @Model.ActiveDoctors active</span>
+                </div>
+                <div class="cc-portal-icon bg-teal-soft text-teal"><i class="bi bi-hospital-fill"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cc-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="cc-stat-label">Pending Approvals</span>
+                    <div class="cc-stat-value text-warning">@Model.PendingDoctors</div>
+                    <span class="small text-muted">Awaiting admin review</span>
+                </div>
+                <div class="cc-portal-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cc-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="cc-stat-label">Registered Patients</span>
+                    <div class="cc-stat-value">@Model.TotalPatients</div>
+                    <span class="small text-muted">Live from PatientService</span>
+                </div>
+                <div class="cc-portal-icon bg-blue-soft text-blue"><i class="bi bi-person-vcard-fill"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cc-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="cc-stat-label">Appointments</span>
+                    <div class="cc-stat-value">@(Model.AppointmentsPendingIntegration ? "Pending" : Model.TotalAppointments.ToString())</div>
+                    <span class="small text-muted">@(Model.AppointmentsPendingIntegration ? "AppointmentService pending" : "Total scheduled")</span>
+                </div>
+                <div class="cc-portal-icon bg-slate-soft text-dark"><i class="bi bi-calendar2-week-fill"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Pending Doctor Approvals Queue -->
+    <div class="col-lg-7">
+        <div class="card cc-card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Pending Doctor Registrations</h2>
+                    <span class="small text-muted">Approve or reject doctors waiting for verification</span>
+                </div>
+                <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" class="btn btn-sm btn-outline-primary">
+                    View Queue
+                </a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.PendingDoctorList.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Doctor</th>
+                                    <th>Specialty</th>
+                                    <th>City</th>
+                                    <th class="text-end">Decision</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var doc in Model.PendingDoctorList)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">Dr. @doc.FullName</div>
+                                            <div class="small text-muted">@doc.Qualification</div>
+                                        </td>
+                                        <td><span class="badge bg-teal-soft text-teal">@doc.Specialization</span></td>
+                                        <td class="small">@doc.City</td>
+                                        <td class="text-end">
+                                            <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="doctorId" value="@doc.Id" />
+                                                <input type="hidden" name="returnAction" value="DoctorApprovals" />
+                                                <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" title="Approve">
+                                                    <i class="bi bi-check-lg"></i>
+                                                </button>
+                                                <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" title="Reject">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="cc-empty-state py-4">
+                        <i class="bi bi-check2-circle"></i>
+                        <p class="text-muted small mb-0 mt-2">No pending doctor approvals right now.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Patients -->
+    <div class="col-lg-5">
+        <div class="card cc-card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Recent Patients</h2>
+                    <span class="small text-muted">Latest records from PatientService</span>
+                </div>
+                <a asp-controller="AdminDashboard" asp-action="ManagePatients" class="btn btn-sm btn-outline-primary">
+                    All Patients
+                </a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentPatients.Any())
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.RecentPatients)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <div class="fw-semibold">@p.FullName</div>
+                                    <div class="small text-muted">@p.Gender &bull; @p.PhoneNumber</div>
+                                </div>
+                                <a asp-controller="Patients" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">
+                                    Details
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="cc-empty-state py-4">
+                        <i class="bi bi-people"></i>
+                        <p class="text-muted small mb-0 mt-2">No patient records loaded.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

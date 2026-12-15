@@ -1,0 +1,15 @@
+@model string
+
+@{
+    var status = string.IsNullOrWhiteSpace(Model) ? "Pending" : Model.Trim();
+    var (badgeClass, iconClass) = status.ToLowerInvariant() switch
+    {
+        "approved" or "confirmed" or "completed" => ("cc-badge-approved", "bi-check-circle-fill"),
+        "rejected" or "cancelled" => ("cc-badge-rejected", "bi-x-circle-fill"),
+        _ => ("cc-badge-pending", "bi-hourglass-split")
+    };
+}
+
+<span class="cc-status-badge @badgeClass">
+    <i class="bi @iconClass"></i> @status
+</span>

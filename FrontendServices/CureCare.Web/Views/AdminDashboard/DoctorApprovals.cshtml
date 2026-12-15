@@ -1,0 +1,94 @@
+@model AdminManageDoctorsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Approve / Reject Doctor Registrations";
+    var currentFilter = Model.StatusFilter ?? "Pending";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="btn-group" role="group" aria-label="Filter by approval status">
+        <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" asp-route-statusFilter="Pending"
+           class="btn btn-sm @(currentFilter == "Pending" ? "btn-primary" : "btn-outline-primary")">
+            Pending (@Model.PendingCount)
+        </a>
+        <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" asp-route-statusFilter="Approved"
+           class="btn btn-sm @(currentFilter == "Approved" ? "btn-primary" : "btn-outline-primary")">
+            Approved (@Model.ApprovedCount)
+        </a>
+        <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" asp-route-statusFilter="Rejected"
+           class="btn btn-sm @(currentFilter == "Rejected" ? "btn-primary" : "btn-outline-primary")">
+            Rejected (@Model.RejectedCount)
+        </a>
+        <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" asp-route-statusFilter="All"
+           class="btn btn-sm @(currentFilter == "All" ? "btn-primary" : "btn-outline-primary")">
+            All (@Model.TotalCount)
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Error",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else if (Model.Doctors.Any())
+{
+    <div class="row g-4">
+        @foreach (var doc in Model.Doctors)
+        {
+            <div class="col-lg-6">
+                <div class="card cc-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div>
+                            <span class="badge bg-teal-soft text-teal mb-1">@doc.Specialization</span>
+                            <h2 class="h5 fw-bold mb-1">Dr. @doc.FullName</h2>
+                            <p class="text-muted small mb-0">@doc.Qualification &bull; @doc.ExperienceYears years exp</p>
+                        </div>
+                        <partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" />
+                    </div>
+
+                    <div class="row g-2 small text-muted mb-4">
+                        <div class="col-sm-6"><i class="bi bi-envelope me-1"></i>@doc.Email</div>
+                        <div class="col-sm-6"><i class="bi bi-telephone me-1"></i>@doc.PhoneNumber</div>
+                        <div class="col-sm-6"><i class="bi bi-geo-alt me-1"></i>@doc.City</div>
+                        <div class="col-sm-6"><i class="bi bi-cash-coin me-1"></i>Fee: $@doc.ConsultationFee.ToString("N2")</div>
+                    </div>
+
+                    <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="mt-auto d-flex flex-wrap gap-2 pt-3 border-top cc-loading-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="doctorId" value="@doc.Id" />
+                        <input type="hidden" name="returnAction" value="DoctorApprovals" />
+                        <input type="hidden" name="statusFilter" value="@currentFilter" />
+
+                        <button type="submit" name="status" value="Approved" class="btn btn-success btn-sm"
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))">
+                            <i class="bi bi-check-circle"></i> Approve
+                        </button>
+                        <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger btn-sm"
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))">
+                            <i class="bi bi-x-circle"></i> Reject
+                        </button>
+                        <button type="submit" name="status" value="Pending" class="btn btn-outline-secondary btn-sm"
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))">
+                            <i class="bi bi-hourglass"></i> Mark Pending
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="card cc-card">
+        <div class="cc-empty-state">
+            <i class="bi bi-patch-check"></i>
+            <h2 class="h5 fw-bold mt-3">No Doctor Registrations in "@currentFilter"</h2>
+            <p class="text-muted mb-0">Switch status tabs above to review other registrations.</p>
+        </div>
+    </div>
+}

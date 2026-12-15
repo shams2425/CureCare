@@ -1,250 +1,145 @@
-﻿using System.Net.Http;
-using System.Net.Http.Json;
+﻿using CureCare.Web.Models;
+using CureCare.Web.Services.Contracts;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using CureCare.Web.Models;
 
 namespace CureCare.Web.Controllers;
 
-public class PatientsController : Controller
+[Authorize(Roles = "Admin")]
+public class PatientsController : BaseController
 {
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IPatientApiService _patientApiService;
 
-    public PatientsController(IHttpClientFactory httpClientFactory)
+    public PatientsController(IPatientApiService patientApiService)
     {
-        _httpClientFactory = httpClientFactory;
+        _patientApiService = patientApiService;
     }
 
-    // Saare patients ki list load karta hai.
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
+        var result = await _patientApiService.GetAllPatientsAsync(cancellationToken);
+        if (!result.Succeeded)
         {
-            var patients = await client.GetFromJsonAsync<
-                List<PatientResponseViewModel>>("api/Patient");
-
-            return View(patients ?? new List<PatientResponseViewModel>());
-        }
-        catch (HttpRequestException)
-        {
+            TempData["ErrorMessage"] = result.ErrorMessage;
             return View("ApiError");
         }
-        catch (System.Text.Json.JsonException)
-        {
-            return View("ApiError");
-        }
+
+        return View(result.Data ?? new List<PatientResponseViewModel>());
     }
 
-    // Naya patient register karne ka form kholta hai.
     [HttpGet]
     public IActionResult Create()
     {
         return View(new CreatePatientViewModel());
     }
 
-    // Registration form ka data API ko bhejta hai.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreatePatientViewModel model)
+    public async Task<IActionResult> Create(CreatePatientViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await _patientApiService.CreatePatientAsync(model, cancellationToken);
+        if (!result.Succeeded)
         {
+            ApplyApiErrors(result);
             return View(model);
         }
 
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
-        {
-            var response = await client.PostAsJsonAsync(
-                "api/Patient",
-                model);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Patient registration failed. Please try again.");
-
-                return View(model);
-            }
-
-            return RedirectToAction(nameof(Index));
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Could not connect to the PatientService API.");
-
-            return View(model);
-        }
+        TempData["SuccessMessage"] = "Patient registered successfully.";
+        return RedirectToAction("ManagePatients", "AdminDashboard");
     }
 
-    // Selected patient ki details dikhata hai.
     [HttpGet]
-    public async Task<IActionResult> Details(Guid id)
+    public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
+        var result = await _patientApiService.GetPatientByIdAsync(id, cancellationToken);
+        if (!result.Succeeded || result.Data is null)
         {
-            var patient = await client.GetFromJsonAsync<
-                PatientResponseViewModel>($"api/Patient/{id}");
+            if (result.IsServiceUnavailable)
+                return View("ApiError");
 
-            if (patient == null)
-            {
-                return NotFound();
-            }
+            return NotFound();
+        }
 
-            return View(patient);
-        }
-        catch (HttpRequestException)
-        {
-            return View("ApiError");
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return View("ApiError");
-        }
+        return View(result.Data);
     }
 
-    // Existing patient ka data edit form mein load karta hai.
     [HttpGet]
-    public async Task<IActionResult> Edit(Guid id)
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
+        var result = await _patientApiService.GetPatientByIdAsync(id, cancellationToken);
+        if (!result.Succeeded || result.Data is null)
         {
-            var patient = await client.GetFromJsonAsync<
-                PatientResponseViewModel>($"api/Patient/{id}");
+            if (result.IsServiceUnavailable)
+                return View("ApiError");
 
-            if (patient == null)
-            {
-                return NotFound();
-            }
-
-            var model = new UpdatePatientViewModel
-            {
-                Id = patient.Id,
-                FullName = patient.FullName,
-                DateOfBirth = patient.DateOfBirth,
-                Gender = patient.Gender,
-                BloodGroup = patient.BloodGroup,
-                PhoneNumber = patient.PhoneNumber,
-                Address = patient.Address
-            };
-
-            return View(model);
+            return NotFound();
         }
-        catch (HttpRequestException)
+
+        var patient = result.Data;
+        return View(new UpdatePatientViewModel
         {
-            return View("ApiError");
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return View("ApiError");
-        }
+            Id = patient.Id,
+            FullName = patient.FullName,
+            DateOfBirth = patient.DateOfBirth,
+            Gender = patient.Gender,
+            BloodGroup = patient.BloodGroup,
+            PhoneNumber = patient.PhoneNumber,
+            Address = patient.Address
+        });
     }
 
-    // Edited patient data API ko bhejta hai.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(
-        Guid id,
-        UpdatePatientViewModel model)
+    public async Task<IActionResult> Edit(Guid id, UpdatePatientViewModel model, CancellationToken cancellationToken)
     {
         if (id != model.Id)
-        {
             return BadRequest();
-        }
 
         if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await _patientApiService.UpdatePatientAsync(id, model, cancellationToken);
+        if (!result.Succeeded)
         {
+            ApplyApiErrors(result);
             return View(model);
         }
 
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
-        {
-            var response = await client.PutAsJsonAsync(
-                $"api/Patient/{id}",
-                model);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Patient update failed. Please try again.");
-
-                return View(model);
-            }
-
-            return RedirectToAction(nameof(Index));
-        }
-        catch (HttpRequestException)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Could not connect to the PatientService API.");
-
-            return View(model);
-        }
+        TempData["SuccessMessage"] = "Patient details updated successfully.";
+        return RedirectToAction("ManagePatients", "AdminDashboard");
     }
 
-    // Delete confirmation page ke liye patient load karta hai.
     [HttpGet]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
+        var result = await _patientApiService.GetPatientByIdAsync(id, cancellationToken);
+        if (!result.Succeeded || result.Data is null)
         {
-            var patient = await client.GetFromJsonAsync<
-                PatientResponseViewModel>($"api/Patient/{id}");
+            if (result.IsServiceUnavailable)
+                return View("ApiError");
 
-            if (patient == null)
-            {
-                return NotFound();
-            }
+            return NotFound();
+        }
 
-            return View(patient);
-        }
-        catch (HttpRequestException)
-        {
-            return View("ApiError");
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return View("ApiError");
-        }
+        return View(result.Data);
     }
 
-    // Confirmation ke baad patient delete karta hai.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(Guid id)
+    public async Task<IActionResult> DeleteConfirmed(Guid id, CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient("PatientApi");
-
-        try
+        var result = await _patientApiService.DeletePatientAsync(id, cancellationToken);
+        if (!result.Succeeded)
         {
-            var response = await client.DeleteAsync($"api/Patient/{id}");
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return View("ApiError");
-            }
-
-            return RedirectToAction(nameof(Index));
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not delete patient.";
+            return RedirectToAction("ManagePatients", "AdminDashboard");
         }
-        catch (HttpRequestException)
-        {
-            return View("ApiError");
-        }
+
+        TempData["SuccessMessage"] = "Patient record deleted.";
+        return RedirectToAction("ManagePatients", "AdminDashboard");
     }
 }

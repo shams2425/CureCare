@@ -43,7 +43,7 @@ public class DoctorRepository : IDoctorRepository
     }
 
     // Check whether a doctor profile already exists for this AuthService user
-    public async Task<bool> ExistsByUserIdAsync(Guid userId)
+    public async Task<bool> ExistsByUserIdAsync(int? userId)
     {
         using var connection = _db.CreateConnection();
 
@@ -81,7 +81,7 @@ public class DoctorRepository : IDoctorRepository
             query, new { Id = id });
     }
 
-    public async Task<Doctor?> GetByUserIdAsync(Guid userId)
+    public async Task<Doctor?> GetByUserIdAsync(int? userId)
     {
         using var connection = _db.CreateConnection();
 

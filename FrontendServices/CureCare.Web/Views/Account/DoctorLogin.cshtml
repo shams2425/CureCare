@@ -1,0 +1,58 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Doctor Login";
+}
+
+<section class="cc-auth-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-5">
+                <div class="card cc-auth-card p-4 p-md-5">
+                    <partial name="_AuthPortalTabs" model='"Doctor"' />
+
+                    <div class="text-center mb-4">
+                        <div class="cc-portal-icon bg-blue-soft text-blue mx-auto mb-3"><i class="bi bi-clipboard2-pulse-fill"></i></div>
+                        <h1 class="h3 fw-bold mb-1">Doctor Portal Sign In</h1>
+                        <p class="text-muted small mb-0">Authenticate via AuthService and load your DoctorService profile.</p>
+                    </div>
+
+                    <form asp-controller="Account" asp-action="DoctorLogin" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="cc-loading-form">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label">Doctor Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input asp-for="Email" class="form-control" placeholder="doctor@curecare.hospital" autocomplete="email" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input asp-for="Password" type="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" />
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg" data-loading-text="Verifying doctor profile...">
+                            <i class="bi bi-box-arrow-in-right"></i> Sign In to Doctor Portal
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4 pt-3 border-top small">
+                        <span class="text-muted">Want to join CureCare Medical Staff?</span>
+                        <a asp-controller="Account" asp-action="DoctorRegister" class="fw-semibold ms-1">Doctor Registration</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
