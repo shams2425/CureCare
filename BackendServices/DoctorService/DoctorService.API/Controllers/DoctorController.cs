@@ -1,127 +1,162 @@
 ﻿
+using DoctorService.API.Services;
 using DoctorService.BusinessLogicLayer.DTOs;
 using DoctorService.BusinessLogicLayer.ServiceContracts;
 using Microsoft.AspNetCore.Mvc;
 
-namespace DoctorService.API.Controllers
+namespace DoctorService.API.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class DoctorController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class DoctorController : ControllerBase
+    private readonly IDoctorService _doctorService;
+    private readonly AuthServiceClient _authServiceClient;
+
+    public DoctorController(
+        IDoctorService doctorService,
+        AuthServiceClient authServiceClient)
     {
-        private readonly IDoctorService _doctorService;
+        _doctorService = doctorService;
+        _authServiceClient = authServiceClient;
+    }
 
-        public DoctorController(IDoctorService doctorService)
+    // Register account through AuthService and create Doctor profile.
+    [HttpPost("register")]
+    public async Task<IActionResult> RegisterDoctor(
+        [FromBody] DoctorRegistrationRequestDto request)
+    {
+        try
         {
-            _doctorService = doctorService;
-        }
+            // Step 1: Register or verify account through AuthService.
+            var authResponse =
+                await _authServiceClient.RegisterDoctorAsync(
+                    new AuthRegisterDoctorRequestDto
+                    {
+                        FullName = request.FullName,
+                        Email = request.Email,
+                        Password = request.Password
+                    });
 
-        // Register a new doctor.
-        [HttpPost("register")]
-        public async Task<IActionResult> RegisterDoctor([FromBody] CreateDoctorDto doctorDto)
-        {
-            try
+            // Step 2: Prepare Doctor profile with AuthService UserId.
+            var doctorDto = new CreateDoctorDto
             {
-                var doctor = await _doctorService.RegisterDoctorAsync(doctorDto);
+                UserId = authResponse.UserId,
+                FullName = request.FullName!,
+                Email = request.Email!,
+                PhoneNumber = request.PhoneNumber!,
+                Qualification = request.Qualification!,
+                Specialization = request.Specialization!,
+                ExperienceYears = request.ExperienceYears,
+                ConsultationFee = request.ConsultationFee,
+                City = request.City!,
+                ProfileImageUrl = request.ProfileImageUrl
+            };
 
-                return CreatedAtAction(
-                    nameof(GetDoctorById),
-                    new { id = doctor.Id },
-                    doctor);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            // Step 3: Save Doctor profile.
+            var doctor = await _doctorService.RegisterDoctorAsync(
+                doctorDto);
+
+            return CreatedAtAction(
+                nameof(GetDoctorById),
+                new { id = doctor.Id },
+                doctor);
         }
-
-        // Get doctor details using Doctor ID.
-        [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetDoctorById(Guid id)
+        catch (ArgumentException ex)
         {
-            var doctor = await _doctorService.GetDoctorByIdAsync(id);
-
-            if (doctor == null)
-                return NotFound(new { message = "Doctor not found." });
-
-            return Ok(doctor);
+            return BadRequest(new { message = ex.Message });
         }
-
-        // Get doctor profile using AuthService User ID.
-        [HttpGet("user/{userId:int}")]
-        public async Task<IActionResult> GetDoctorByUserId(int userId)
+        catch (HttpRequestException ex)
         {
-            var doctor = await _doctorService.GetDoctorByUserIdAsync(userId);
-
-            if (doctor == null)
-                return NotFound(new { message = "Doctor not found." });
-
-            return Ok(doctor);
+            return StatusCode(502, new { message = ex.Message });
         }
-
-        // Get all doctors.
-        [HttpGet]
-        public async Task<IActionResult> GetAllDoctors()
+        catch (InvalidOperationException ex)
         {
-            var doctors = await _doctorService.GetAllDoctorsAsync();
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    // Get doctor details using Doctor ID.
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetDoctorById(Guid id)
+    {
+        var doctor = await _doctorService.GetDoctorByIdAsync(id);
+
+        if (doctor == null)
+            return NotFound(new { message = "Doctor not found." });
+
+        return Ok(doctor);
+    }
+
+    // Get doctor profile using AuthService User ID.
+    [HttpGet("user/{userId:int}")]
+    public async Task<IActionResult> GetDoctorByUserId(int userId)
+    {
+        var doctor = await _doctorService.GetDoctorByUserIdAsync(userId);
+
+        if (doctor == null)
+            return NotFound(new { message = "Doctor not found." });
+
+        return Ok(doctor);
+    }
+
+    // Get all doctors.
+    [HttpGet]
+    public async Task<IActionResult> GetAllDoctors()
+    {
+        var doctors = await _doctorService.GetAllDoctorsAsync();
+        return Ok(doctors);
+    }
+
+    // Search doctors.
+    [HttpGet("search")]
+    public async Task<IActionResult> SearchDoctors([FromQuery] string? name,[FromQuery] string? specialization,[FromQuery] string? city)
+    {
+        try
+        {
+            var doctors = await _doctorService.SearchDoctorsAsync(
+                name, specialization, city);
 
             return Ok(doctors);
         }
-
-        // Search doctors by name, specialization or city.
-        [HttpGet("search")]
-        public async Task<IActionResult> SearchDoctors([FromQuery] string? name, [FromQuery] string? specialization, [FromQuery] string? city)
+        catch (ArgumentException ex)
         {
-            try
-            {
-                var doctors = await _doctorService.SearchDoctorsAsync(
-                    name, specialization, city);
-
-                return Ok(doctors);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return BadRequest(new { message = ex.Message });
         }
+    }
 
-        // Update an existing doctor's profile.
-        [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateDoctor(
-            Guid id,
-            [FromBody] UpdateDoctorDto doctorDto)
+    // Update Doctor profile.
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateDoctor(Guid id,[FromBody] UpdateDoctorDto doctorDto)
+    {
+        var doctor = await _doctorService.UpdateDoctorAsync(id, doctorDto);
+
+        if (doctor == null)
+            return NotFound(new { message = "Doctor not found." });
+
+        return Ok(doctor);
+    }
+
+    // Update Doctor approval status.
+    [HttpPut("{id:guid}/approval-status")]
+    public async Task<IActionResult> UpdateApprovalStatus(Guid id,[FromQuery] string status)
+    {
+        try
         {
-            var doctor = await _doctorService.UpdateDoctorAsync(id, doctorDto);
+            var updated = await _doctorService.UpdateApprovalStatusAsync(
+                id, status);
 
-            if (doctor == null)
+            if (!updated)
                 return NotFound(new { message = "Doctor not found." });
 
-            return Ok(doctor);
+            return Ok(new
+            {
+                message = "Doctor approval status updated successfully."
+            });
         }
-
-        // Update doctor's approval status.
-        [HttpPut("{id:guid}/approval-status")]
-        public async Task<IActionResult> UpdateApprovalStatus(
-            Guid id,
-            [FromQuery] string status)
+        catch (ArgumentException ex)
         {
-            try
-            {
-                var updated = await _doctorService.UpdateApprovalStatusAsync(
-                    id, status);
-
-                if (!updated)
-                    return NotFound(new { message = "Doctor not found." });
-
-                return Ok(new
-                {
-                    message = "Doctor approval status updated successfully."
-                });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            return BadRequest(new { message = ex.Message });
         }
     }
 }

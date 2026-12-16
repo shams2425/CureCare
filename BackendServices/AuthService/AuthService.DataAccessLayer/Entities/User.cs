@@ -6,5 +6,7 @@ public class User
     public string? FullName { get; set; }
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }
-    public string Role { get; set; } = "User";
+
+    // A user can have multiple roles.
+    public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 }

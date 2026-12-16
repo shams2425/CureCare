@@ -15,4 +15,10 @@ public interface IUserRepository
 
     // Updates an existing user's information.
     Task UpdateAsync(User user);
+
+    // Assigns a new role to an existing user.
+    Task AddRoleAsync(UserRole userRole);
+
+    // Retrieves all roles assigned to a user.
+    Task<List<string>> GetRolesByUserIdAsync(int userId);
 }

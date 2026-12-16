@@ -92,14 +92,93 @@ public class DoctorApiService : IDoctorApiService
             cancellationToken);
     }
 
-    public Task<ApiResult<DoctorResponseViewModel>> RegisterDoctorProfileAsync(
+    public async Task<ApiResult<DoctorResponseViewModel>> RegisterDoctorProfileAsync(
         CreateDoctorRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        return ApiHttpHelper.ExecuteJsonAsync<DoctorResponseViewModel>(
-            () => _httpClient.PostAsJsonAsync("api/Doctor/register", request, cancellationToken),
-            ServiceName,
-            cancellationToken);
+        try
+        {
+            using var response = await _httpClient.PostAsJsonAsync(
+                "api/Doctor/register",
+                request,
+                ApiHttpHelper.JsonOptions,
+                cancellationToken);
+
+            if (response.IsSuccessStatusCode)
+            {
+                // 201 Created (or 2xx): deserialize profile if returned, otherwise return an empty model
+                var raw = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (!string.IsNullOrWhiteSpace(raw))
+                {
+                    try
+                    {
+                        var doctor = System.Text.Json.JsonSerializer.Deserialize<DoctorResponseViewModel>(
+                            raw,
+                            ApiHttpHelper.JsonOptions);
+
+                        if (doctor is not null && doctor.Id != Guid.Empty)
+                        {
+                            return ApiResult<DoctorResponseViewModel>.Success(doctor, response.StatusCode);
+                        }
+                    }
+                    catch (System.Text.Json.JsonException)
+                    {
+                        // Backend returned a non-profile 201 payload (e.g. message wrapper); treat as success
+                    }
+                }
+
+                return ApiResult<DoctorResponseViewModel>.Success(new DoctorResponseViewModel
+                {
+                    FullName = request.FullName,
+                    Email = request.Email,
+                    PhoneNumber = request.PhoneNumber,
+                    Qualification = request.Qualification,
+                    Specialization = request.Specialization,
+                    ExperienceYears = request.ExperienceYears,
+                    ConsultationFee = request.ConsultationFee,
+                    City = request.City,
+                    ProfileImageUrl = request.ProfileImageUrl,
+                    ApprovalStatus = "Pending",
+                    IsActive = true
+                }, response.StatusCode);
+            }
+
+            var (message, validationErrors) = await ApiHttpHelper.ExtractErrorAsync(response, cancellationToken);
+
+            var friendlyMessage = response.StatusCode switch
+            {
+                System.Net.HttpStatusCode.BadRequest => string.IsNullOrWhiteSpace(message)
+                    ? "Doctor registration details are invalid. Please check the form and try again."
+                    : message,
+                System.Net.HttpStatusCode.Conflict => string.IsNullOrWhiteSpace(message) || message.StartsWith("Request failed", StringComparison.OrdinalIgnoreCase)
+                    ? "A doctor profile or account with this email already exists."
+                    : message,
+                System.Net.HttpStatusCode.BadGateway => string.IsNullOrWhiteSpace(message) || message.StartsWith("Request failed", StringComparison.OrdinalIgnoreCase)
+                    ? "AuthService communication error while creating the doctor account. Please try again later."
+                    : (message.Contains("AuthService", StringComparison.OrdinalIgnoreCase)
+                        ? message
+                        : $"AuthService communication error: {message}"),
+                _ => message
+            };
+
+            return ApiResult<DoctorResponseViewModel>.Failure(
+                friendlyMessage,
+                response.StatusCode,
+                validationErrors);
+        }
+        catch (HttpRequestException)
+        {
+            return ApiResult<DoctorResponseViewModel>.Failure(
+                $"{ServiceName} is currently unavailable. Please ensure the service is running and try again.",
+                isServiceUnavailable: true);
+        }
+        catch (TaskCanceledException)
+        {
+            return ApiResult<DoctorResponseViewModel>.Failure(
+                $"{ServiceName} timed out while processing your request.",
+                System.Net.HttpStatusCode.RequestTimeout,
+                isServiceUnavailable: true);
+        }
     }
 
     public Task<ApiResult<DoctorResponseViewModel>> UpdateDoctorAsync(

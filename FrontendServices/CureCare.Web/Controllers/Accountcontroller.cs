@@ -182,9 +182,9 @@ public class AccountController : BaseController
     }
 
     /// <summary>
-    /// Registers a doctor account in AuthService, retrieves the created UserId,
-    /// and creates the professional profile in DoctorService (status defaults to Pending).
-    /// Unified backend orchestration via API Gateway/saga remains pending on the backend.
+    /// Submits the complete doctor registration request directly to DoctorService
+    /// (POST api/Doctor/register). DoctorService coordinates with AuthService
+    /// internally to create the user account, resolve UserId, and save the profile.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -193,61 +193,28 @@ public class AccountController : BaseController
         if (!ModelState.IsValid)
             return View(model);
 
-        // Step 1: Create AuthService user account
-        var authRegisterResult = await _authApiService.RegisterAsync(new AuthRegisterRequestDto
-        {
-            FullName = model.FullName,
-            Email = model.Email,
-            Password = model.Password
-        }, cancellationToken);
-
-        if (!authRegisterResult.Succeeded)
-        {
-            ApplyApiErrors(authRegisterResult);
-            return View(model);
-        }
-
-        // Step 2: Obtain the newly created UserId via AuthService login
-        // (Pending unified backend doctor registration orchestration)
-        var authLoginResult = await _authApiService.LoginAsync(new AuthLoginRequestDto
-        {
-            Email = model.Email,
-            Password = model.Password
-        }, cancellationToken);
-
-        if (!authLoginResult.Succeeded || authLoginResult.Data is null || authLoginResult.Data.Id <= 0)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Your login account was created in AuthService, but we could not retrieve your UserId to complete DoctorService registration. Please contact support.");
-            return View(model);
-        }
-
-        // Step 3: Create Doctor profile in DoctorService (ApprovalStatus = Pending)
         var doctorResult = await _doctorApiService.RegisterDoctorProfileAsync(new CreateDoctorRequestDto
         {
-            UserId = authLoginResult.Data.Id,
-            FullName = model.FullName,
-            Email = model.Email,
-            PhoneNumber = model.PhoneNumber,
-            Qualification = model.Qualification,
-            Specialization = model.Specialization,
+            FullName = model.FullName.Trim(),
+            Email = model.Email.Trim(),
+            Password = model.Password,
+            PhoneNumber = model.PhoneNumber.Trim(),
+            Qualification = model.Qualification.Trim(),
+            Specialization = model.Specialization.Trim(),
             ExperienceYears = model.ExperienceYears,
             ConsultationFee = model.ConsultationFee,
-            City = model.City,
+            City = model.City.Trim(),
             ProfileImageUrl = string.IsNullOrWhiteSpace(model.ProfileImageUrl) ? null : model.ProfileImageUrl.Trim()
         }, cancellationToken);
 
         if (!doctorResult.Succeeded)
         {
-            ModelState.AddModelError(
-                string.Empty,
-                $"Auth account created, but DoctorService profile creation failed: {doctorResult.ErrorMessage}");
+            ApplyApiErrors(doctorResult);
             return View(model);
         }
 
         TempData["SuccessMessage"] =
-            "Doctor registration submitted! Your profile is currently Pending admin approval. You can sign in to view your approval status.";
+            "Doctor registration successful! Your profile is currently Pending admin approval. You can sign in to view your approval status.";
         return RedirectToAction(nameof(DoctorLogin));
     }
 
