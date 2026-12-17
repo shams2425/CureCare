@@ -44,11 +44,11 @@
                 @if (User.IsInRole("Admin"))
                 {
                     <div class="cc-nav-section-label">Administration</div>
-                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "Overview" ? "active" : "")"
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && (currentAction == "Overview" || currentAction == "Index") ? "active" : "")"
                        asp-controller="AdminDashboard" asp-action="Overview">
                         <i class="bi bi-grid-1x2-fill"></i><span>Dashboard Overview</span>
                     </a>
-                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && currentAction == "ManageDoctors" ? "active" : "")"
+                    <a class="cc-sidebar-link @(currentController == "AdminDashboard" && (currentAction == "ManageDoctors" || currentAction == "DoctorDetails") ? "active" : "")"
                        asp-controller="AdminDashboard" asp-action="ManageDoctors">
                         <i class="bi bi-people-fill"></i><span>Manage Doctors</span>
                     </a>

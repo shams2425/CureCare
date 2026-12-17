@@ -59,7 +59,7 @@ public class AccountController : BaseController
         }
 
         var user = loginResult.Data;
-        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        if (HasRole(user, "Admin"))
         {
             ModelState.AddModelError(string.Empty, "Please use Admin Login for an Admin account.");
             return View("Login", model);
@@ -142,7 +142,7 @@ public class AccountController : BaseController
         }
 
         var user = loginResult.Data;
-        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        if (HasRole(user, "Admin"))
         {
             ModelState.AddModelError(string.Empty, "Please use Admin Login for an Admin account.");
             return View(model);
@@ -248,7 +248,7 @@ public class AccountController : BaseController
         }
 
         var user = loginResult.Data;
-        if (!string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+        if (!HasRole(user, "Admin"))
         {
             ModelState.AddModelError(string.Empty, "This account is not registered as an Admin.");
             return View(model);
@@ -268,28 +268,29 @@ public class AccountController : BaseController
     [HttpGet]
     public IActionResult RegisterAdmin()
     {
-        return View();
+        return View(new AdminRegisterViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RegisterAdmin(RegisterViewModel model, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> RegisterAdmin(AdminRegisterViewModel model, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
             return View(model);
 
+        // Read setup secret strictly from server-side configuration (User Secrets / env / server config).
         var setupSecret = _configuration["AdminSetup:Secret"];
         if (string.IsNullOrWhiteSpace(setupSecret))
         {
-            ModelState.AddModelError(string.Empty, "Admin registration is not configured.");
+            ModelState.AddModelError(string.Empty, "Admin registration is not configured on the server.");
             return View(model);
         }
 
         var registerResult = await _authApiService.RegisterAdminAsync(new AuthRegisterRequestDto
         {
-            FullName = model.FullName!,
-            Email = model.Email!,
-            Password = model.Password!
+            FullName = model.FullName.Trim(),
+            Email = model.Email.Trim(),
+            Password = model.Password
         }, setupSecret, cancellationToken);
 
         if (!registerResult.Succeeded)
@@ -298,7 +299,7 @@ public class AccountController : BaseController
             return View(model);
         }
 
-        TempData["SuccessMessage"] = "Admin registered successfully. Please log in.";
+        TempData["SuccessMessage"] = "Admin account registered successfully. Please log in.";
         return RedirectToAction(nameof(AdminLogin));
     }
 
@@ -320,6 +321,9 @@ public class AccountController : BaseController
         return View();
     }
 
+    private static bool HasRole(LoginResponseModel user, string role) =>
+        user.Roles?.Any(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase)) == true;
+
     private static string GetDisplayName(LoginResponseModel user) =>
         string.IsNullOrWhiteSpace(user.FullName)
             ? (user.Email ?? "User")
@@ -327,13 +331,17 @@ public class AccountController : BaseController
 
     private static List<Claim> BuildBaseClaims(LoginResponseModel user, string portalRole)
     {
+        var authRoles = user.Roles is { Count: > 0 }
+            ? string.Join(",", user.Roles)
+            : "User";
+
         return new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, GetDisplayName(user)),
             new(ClaimTypes.Email, user.Email ?? string.Empty),
             new(ClaimTypes.Role, portalRole),
-            new("AuthServiceRole", user.Role ?? "User")
+            new("AuthServiceRole", authRoles)
         };
     }
 

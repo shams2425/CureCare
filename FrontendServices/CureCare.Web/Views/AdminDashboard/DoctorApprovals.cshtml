@@ -64,16 +64,24 @@ else if (Model.Doctors.Any())
                         <input type="hidden" name="returnAction" value="DoctorApprovals" />
                         <input type="hidden" name="statusFilter" value="@currentFilter" />
 
+                        <a asp-controller="AdminDashboard" asp-action="DoctorDetails"
+                           asp-route-id="@doc.Id" asp-route-returnAction="DoctorApprovals" asp-route-statusFilter="@currentFilter"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-eye"></i> Details
+                        </a>
                         <button type="submit" name="status" value="Approved" class="btn btn-success btn-sm"
-                                disabled="@(string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))">
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))"
+                                data-loading-text="Approving...">
                             <i class="bi bi-check-circle"></i> Approve
                         </button>
                         <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger btn-sm"
-                                disabled="@(string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))">
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))"
+                                data-loading-text="Rejecting...">
                             <i class="bi bi-x-circle"></i> Reject
                         </button>
                         <button type="submit" name="status" value="Pending" class="btn btn-outline-secondary btn-sm"
-                                disabled="@(string.Equals(doc.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))">
+                                disabled="@(string.Equals(doc.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))"
+                                data-loading-text="Updating...">
                             <i class="bi bi-hourglass"></i> Mark Pending
                         </button>
                     </form>

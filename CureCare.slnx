@@ -1,5 +1,10 @@
 <Solution>
   <Folder Name="/BakendServices/" />
+  <Folder Name="/BakendServices/AppointmentService/">
+    <Project Path="BackendServices/AppointmentService/AppointmentService.API/AppointmentService.API.csproj" Id="4de68bfb-7c5d-44a7-8497-40136bb27576" />
+    <Project Path="BackendServices/AppointmentService/AppointmentService.BusinessLogicLayer/AppointmentService.BusinessLogicLayer.csproj" Id="415ec230-b7a9-4608-8d36-13991c501a26" />
+    <Project Path="BackendServices/AppointmentService/AppointmentService.DataAccessLayer/AppointmentService.DataAccessLayer.csproj" Id="0871866c-cab6-4892-88e4-6b7009fbea4a" />
+  </Folder>
   <Folder Name="/BakendServices/AuthService/">
     <Project Path="BackendServices/AuthService/AuthService.API/AuthService.API.csproj" />
     <Project Path="BackendServices/AuthService/AuthService.BusinessLogicLayer/AuthService.BusinessLogicLayer.csproj" />

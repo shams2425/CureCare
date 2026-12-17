@@ -24,57 +24,94 @@
     }' />
 }
 
-<!-- KPI Cards -->
+<!-- Doctor Statistics KPI Cards -->
 <div class="row g-4 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="cc-stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <span class="cc-stat-label">Total Doctors</span>
-                    <div class="cc-stat-value">@Model.TotalDoctors</div>
-                    <span class="small text-muted">@Model.ApprovedDoctors approved &bull; @Model.ActiveDoctors active</span>
+        <a asp-controller="AdminDashboard" asp-action="ManageDoctors" class="text-decoration-none text-reset d-block h-100">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Total Doctors</span>
+                        <div class="cc-stat-value">@Model.TotalDoctors</div>
+                        <span class="small text-muted">@Model.ActiveDoctors active in directory</span>
+                    </div>
+                    <div class="cc-portal-icon bg-blue-soft text-blue"><i class="bi bi-hospital-fill"></i></div>
                 </div>
-                <div class="cc-portal-icon bg-teal-soft text-teal"><i class="bi bi-hospital-fill"></i></div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="cc-stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <span class="cc-stat-label">Pending Approvals</span>
-                    <div class="cc-stat-value text-warning">@Model.PendingDoctors</div>
-                    <span class="small text-muted">Awaiting admin review</span>
+        <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Pending" class="text-decoration-none text-reset d-block h-100">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Pending Doctors</span>
+                        <div class="cc-stat-value text-warning">@Model.PendingDoctors</div>
+                        <span class="small text-muted">Awaiting admin review</span>
+                    </div>
+                    <div class="cc-portal-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
                 </div>
-                <div class="cc-portal-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="cc-stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <span class="cc-stat-label">Registered Patients</span>
-                    <div class="cc-stat-value">@Model.TotalPatients</div>
-                    <span class="small text-muted">Live from PatientService</span>
+        <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Approved" class="text-decoration-none text-reset d-block h-100">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Approved Doctors</span>
+                        <div class="cc-stat-value text-teal">@Model.ApprovedDoctors</div>
+                        <span class="small text-muted">Verified specialists</span>
+                    </div>
+                    <div class="cc-portal-icon bg-teal-soft text-teal"><i class="bi bi-patch-check-fill"></i></div>
                 </div>
-                <div class="cc-portal-icon bg-blue-soft text-blue"><i class="bi bi-person-vcard-fill"></i></div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-sm-6 col-xl-3">
-        <div class="cc-stat-card">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <span class="cc-stat-label">Appointments</span>
-                    <div class="cc-stat-value">@(Model.AppointmentsPendingIntegration ? "Pending" : Model.TotalAppointments.ToString())</div>
-                    <span class="small text-muted">@(Model.AppointmentsPendingIntegration ? "AppointmentService pending" : "Total scheduled")</span>
+        <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Rejected" class="text-decoration-none text-reset d-block h-100">
+            <div class="cc-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="cc-stat-label">Rejected Doctors</span>
+                        <div class="cc-stat-value text-danger">@Model.RejectedDoctors</div>
+                        <span class="small text-muted">Declined applications</span>
+                    </div>
+                    <div class="cc-portal-icon bg-danger-subtle text-danger"><i class="bi bi-x-octagon-fill"></i></div>
                 </div>
-                <div class="cc-portal-icon bg-slate-soft text-dark"><i class="bi bi-calendar2-week-fill"></i></div>
             </div>
+        </a>
+    </div>
+</div>
+
+<!-- Secondary Platform Metrics -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="cc-stat-card d-flex justify-content-between align-items-center">
+            <div>
+                <span class="cc-stat-label">Registered Patients</span>
+                <div class="cc-stat-value">@Model.TotalPatients</div>
+                <a asp-controller="AdminDashboard" asp-action="ManagePatients" class="small fw-semibold">
+                    Manage Patients <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="cc-portal-icon bg-blue-soft text-blue"><i class="bi bi-person-vcard-fill"></i></div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="cc-stat-card d-flex justify-content-between align-items-center">
+            <div>
+                <span class="cc-stat-label">Appointments</span>
+                <div class="cc-stat-value">@(Model.AppointmentsPendingIntegration ? "Pending" : Model.TotalAppointments.ToString())</div>
+                <a asp-controller="AdminDashboard" asp-action="ManageAppointments" class="small fw-semibold">
+                    @(Model.AppointmentsPendingIntegration ? "AppointmentService integration pending" : "View Appointments") <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="cc-portal-icon bg-slate-soft text-dark"><i class="bi bi-calendar2-week-fill"></i></div>
         </div>
     </div>
 </div>
@@ -88,9 +125,14 @@
                     <h2 class="h6 fw-bold mb-0">Pending Doctor Registrations</h2>
                     <span class="small text-muted">Approve or reject doctors waiting for verification</span>
                 </div>
-                <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" class="btn btn-sm btn-outline-primary">
-                    View Queue
-                </a>
+                <div class="d-flex gap-2">
+                    <a asp-controller="AdminDashboard" asp-action="ManageDoctors" class="btn btn-sm btn-outline-primary">
+                        Manage Doctors
+                    </a>
+                    <a asp-controller="AdminDashboard" asp-action="DoctorApprovals" class="btn btn-sm btn-primary">
+                        Approval Queue
+                    </a>
+                </div>
             </div>
             <div class="card-body p-0">
                 @if (Model.PendingDoctorList.Any())
@@ -102,7 +144,7 @@
                                     <th>Doctor</th>
                                     <th>Specialty</th>
                                     <th>City</th>
-                                    <th class="text-end">Decision</th>
+                                    <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -110,23 +152,30 @@
                                 {
                                     <tr>
                                         <td>
-                                            <div class="fw-semibold">Dr. @doc.FullName</div>
+                                            <div class="fw-semibold">@doc.FullName</div>
                                             <div class="small text-muted">@doc.Qualification</div>
                                         </td>
                                         <td><span class="badge bg-teal-soft text-teal">@doc.Specialization</span></td>
                                         <td class="small">@doc.City</td>
                                         <td class="text-end">
-                                            <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="doctorId" value="@doc.Id" />
-                                                <input type="hidden" name="returnAction" value="DoctorApprovals" />
-                                                <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" title="Approve">
-                                                    <i class="bi bi-check-lg"></i>
-                                                </button>
-                                                <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" title="Reject">
-                                                    <i class="bi bi-x-lg"></i>
-                                                </button>
-                                            </form>
+                                            <div class="d-inline-flex gap-1">
+                                                <a asp-controller="AdminDashboard" asp-action="DoctorDetails"
+                                                   asp-route-id="@doc.Id" asp-route-returnAction="Overview"
+                                                   class="btn btn-sm btn-outline-secondary" title="View details">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="doctorId" value="@doc.Id" />
+                                                    <input type="hidden" name="returnAction" value="Overview" />
+                                                    <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" data-loading-text="..." title="Approve">
+                                                        <i class="bi bi-check-lg"></i> Approve
+                                                    </button>
+                                                    <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" data-loading-text="..." title="Reject">
+                                                        <i class="bi bi-x-lg"></i> Reject
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 }

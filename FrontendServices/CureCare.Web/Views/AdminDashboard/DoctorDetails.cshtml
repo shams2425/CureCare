@@ -1,0 +1,171 @@
+@model AdminDoctorDetailsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Doctor Details";
+    var doc = Model.Doctor;
+    var backAction = string.Equals(Model.ReturnAction, "DoctorApprovals", StringComparison.OrdinalIgnoreCase)
+        ? "DoctorApprovals"
+        : string.Equals(Model.ReturnAction, "Overview", StringComparison.OrdinalIgnoreCase)
+            ? "Overview"
+            : "ManageDoctors";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <a asp-controller="AdminDashboard" asp-action="@backAction" asp-route-statusFilter="@Model.StatusFilter"
+       class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Back to @(backAction == "DoctorApprovals" ? "Doctor Approvals" : backAction == "Overview" ? "Overview" : "Manage Doctors")
+    </a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ServiceErrorMessage))
+{
+    <partial name="_ServiceBanner" model='new ServiceBannerViewModel {
+        Title = "DoctorService Error",
+        Message = Model.ServiceErrorMessage,
+        Variant = "danger",
+        IconClass = "bi-exclamation-triangle-fill"
+    }' />
+}
+else if (doc is not null)
+{
+    var initials = string.Join("", doc.FullName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+    if (string.IsNullOrWhiteSpace(initials))
+    {
+        initials = "DR";
+    }
+
+    var isPending = string.Equals(doc.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase);
+    var isApproved = string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase);
+    var isRejected = string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase);
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card cc-card p-4">
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 pb-4 mb-4 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        @if (!string.IsNullOrWhiteSpace(doc.ProfileImageUrl))
+                        {
+                            <img src="@doc.ProfileImageUrl" alt="@doc.FullName"
+                                 class="cc-doctor-avatar-lg-img"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="cc-doctor-avatar-lg" style="display:none;">@initials</div>
+                        }
+                        else
+                        {
+                            <div class="cc-doctor-avatar-lg">@initials</div>
+                        }
+                        <div>
+                            <span class="badge bg-teal-soft text-teal mb-1">@doc.Specialization</span>
+                            <h2 class="h4 fw-bold mb-1">@doc.FullName</h2>
+                            <p class="text-muted small mb-0">@doc.Qualification</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" />
+                        @if (doc.IsActive)
+                        {
+                            <span class="badge bg-success-subtle text-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-4">
+                        <div class="cc-detail-stat">
+                            <span class="text-muted small">Experience</span>
+                            <div class="fw-bold fs-5">@doc.ExperienceYears Years</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="cc-detail-stat">
+                            <span class="text-muted small">City</span>
+                            <div class="fw-bold fs-5">@doc.City</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="cc-detail-stat">
+                            <span class="text-muted small">Consultation Fee</span>
+                            <div class="fw-bold fs-5 text-teal">$@doc.ConsultationFee.ToString("N2")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Doctor Profile Record</h3>
+                <dl class="row small mb-0">
+                    <dt class="col-sm-4 text-muted">Full Name</dt>
+                    <dd class="col-sm-8 fw-semibold">@doc.FullName</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">@doc.Email</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone Number</dt>
+                    <dd class="col-sm-8">@doc.PhoneNumber</dd>
+
+                    <dt class="col-sm-4 text-muted">Specialization</dt>
+                    <dd class="col-sm-8">@doc.Specialization</dd>
+
+                    <dt class="col-sm-4 text-muted">Qualification</dt>
+                    <dd class="col-sm-8">@doc.Qualification</dd>
+
+                    <dt class="col-sm-4 text-muted">Doctor ID</dt>
+                    <dd class="col-sm-8"><code>@doc.Id</code></dd>
+
+                    <dt class="col-sm-4 text-muted">AuthService User ID</dt>
+                    <dd class="col-sm-8">#@doc.UserId</dd>
+
+                    <dt class="col-sm-4 text-muted">Created At</dt>
+                    <dd class="col-sm-8">@doc.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+
+                    <dt class="col-sm-4 text-muted">Last Updated</dt>
+                    <dd class="col-sm-8">@(doc.UpdatedAt?.ToString("dd MMM yyyy HH:mm") ?? "Not updated")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card cc-card p-4">
+                <h3 class="h5 fw-bold mb-2">Admin Approval Decision</h3>
+                <p class="text-muted small mb-4">
+                    Only <strong>Approved</strong> and <strong>Active</strong> doctors appear in public CureCare doctor searches.
+                </p>
+
+                <div class="mb-4">
+                    <span class="small text-muted d-block mb-1">Current Status</span>
+                    <partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" />
+                </div>
+
+                <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-grid gap-2 cc-loading-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="doctorId" value="@doc.Id" />
+                    <input type="hidden" name="returnAction" value="DoctorDetails" />
+                    <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
+
+                    <button type="submit" name="status" value="Approved" class="btn btn-success"
+                            disabled="@isApproved" data-loading-text="Approving...">
+                        <i class="bi bi-check-circle-fill"></i> Approve Doctor
+                    </button>
+
+                    <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger"
+                            disabled="@isRejected" data-loading-text="Rejecting...">
+                        <i class="bi bi-x-circle-fill"></i> Reject Doctor
+                    </button>
+
+                    @if (!isPending)
+                    {
+                        <button type="submit" name="status" value="Pending" class="btn btn-outline-secondary btn-sm mt-2"
+                                data-loading-text="Updating...">
+                            <i class="bi bi-hourglass-split"></i> Reset to Pending
+                        </button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+}

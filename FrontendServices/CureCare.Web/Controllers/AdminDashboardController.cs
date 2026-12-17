@@ -8,6 +8,9 @@ namespace CureCare.Web.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminDashboardController : BaseController
 {
+    private static readonly HashSet<string> AllowedApprovalStatuses =
+        new(StringComparer.OrdinalIgnoreCase) { "Approved", "Rejected", "Pending" };
+
     private readonly IDoctorApiService _doctorApiService;
     private readonly IPatientApiService _patientApiService;
     private readonly IAppointmentApiService _appointmentApiService;
@@ -23,8 +26,15 @@ public class AdminDashboardController : BaseController
     }
 
     [HttpGet]
+    public Task<IActionResult> Index(CancellationToken cancellationToken) =>
+        Overview(cancellationToken);
+
+    [HttpGet]
     public async Task<IActionResult> Overview(CancellationToken cancellationToken)
     {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
         var doctorsTask = _doctorApiService.GetAllDoctorsAsync(cancellationToken);
         var patientsTask = _patientApiService.GetAllPatientsAsync(cancellationToken);
         var appointmentsTask = _appointmentApiService.GetAllAppointmentsAsync(cancellationToken);
@@ -68,7 +78,7 @@ public class AdminDashboardController : BaseController
             PatientServiceError = patientsResult.Succeeded ? null : patientsResult.ErrorMessage
         };
 
-        return View(model);
+        return View("Overview", model);
     }
 
     [HttpGet]
@@ -77,6 +87,9 @@ public class AdminDashboardController : BaseController
         string? statusFilter,
         CancellationToken cancellationToken)
     {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
         var result = await _doctorApiService.GetAllDoctorsAsync(cancellationToken);
         var allDoctors = result.Succeeded && result.Data is not null
             ? result.Data
@@ -96,6 +109,7 @@ public class AdminDashboardController : BaseController
             filtered = filtered.Where(d =>
                 d.FullName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 d.Specialization.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                d.Qualification.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 d.City.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 d.Email.Contains(q, StringComparison.OrdinalIgnoreCase));
         }
@@ -114,8 +128,46 @@ public class AdminDashboardController : BaseController
     }
 
     [HttpGet]
+    public async Task<IActionResult> DoctorDetails(
+        Guid id,
+        string? returnAction = null,
+        string? statusFilter = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
+        var result = await _doctorApiService.GetDoctorByIdAsync(id, cancellationToken);
+        if (!result.Succeeded || result.Data is null)
+        {
+            if (result.IsServiceUnavailable)
+            {
+                return View(new AdminDoctorDetailsViewModel
+                {
+                    ServiceErrorMessage = result.ErrorMessage,
+                    ReturnAction = returnAction,
+                    StatusFilter = statusFilter
+                });
+            }
+
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Doctor profile not found.";
+            return RedirectToAction(nameof(ManageDoctors), new { statusFilter });
+        }
+
+        return View(new AdminDoctorDetailsViewModel
+        {
+            Doctor = result.Data,
+            ReturnAction = returnAction,
+            StatusFilter = statusFilter
+        });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> DoctorApprovals(string? statusFilter, CancellationToken cancellationToken)
     {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
         var effectiveStatus = string.IsNullOrWhiteSpace(statusFilter) ? "Pending" : statusFilter.Trim();
         var result = await _doctorApiService.GetAllDoctorsAsync(cancellationToken);
         var allDoctors = result.Succeeded && result.Data is not null
@@ -145,28 +197,55 @@ public class AdminDashboardController : BaseController
         string status,
         string? returnAction,
         string? statusFilter,
+        string? searchQuery,
         CancellationToken cancellationToken)
     {
-        var result = await _doctorApiService.UpdateApprovalStatusAsync(doctorId, status, cancellationToken);
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
+        if (doctorId == Guid.Empty || string.IsNullOrWhiteSpace(status) || !AllowedApprovalStatuses.Contains(status.Trim()))
+        {
+            TempData["ErrorMessage"] = "Invalid doctor approval request.";
+            return RedirectToAction(nameof(ManageDoctors), new { statusFilter, searchQuery });
+        }
+
+        var normalizedStatus = AllowedApprovalStatuses.First(s =>
+            string.Equals(s, status.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        var result = await _doctorApiService.UpdateApprovalStatusAsync(doctorId, normalizedStatus, cancellationToken);
         if (result.Succeeded)
         {
-            TempData["SuccessMessage"] = $"Doctor registration status updated to {status}.";
+            TempData["SuccessMessage"] = $"Doctor registration status updated to {normalizedStatus}.";
         }
         else
         {
             TempData["ErrorMessage"] = result.ErrorMessage ?? "Failed to update doctor approval status.";
         }
 
-        var targetAction = string.Equals(returnAction, nameof(ManageDoctors), StringComparison.OrdinalIgnoreCase)
-            ? nameof(ManageDoctors)
-            : nameof(DoctorApprovals);
+        if (string.Equals(returnAction, nameof(DoctorDetails), StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToAction(nameof(DoctorDetails), new { id = doctorId, statusFilter });
+        }
 
-        return RedirectToAction(targetAction, new { statusFilter });
+        if (string.Equals(returnAction, nameof(Overview), StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToAction(nameof(Overview));
+        }
+
+        if (string.Equals(returnAction, nameof(DoctorApprovals), StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToAction(nameof(DoctorApprovals), new { statusFilter });
+        }
+
+        return RedirectToAction(nameof(ManageDoctors), new { statusFilter, searchQuery });
     }
 
     [HttpGet]
     public async Task<IActionResult> ManagePatients(string? searchQuery, CancellationToken cancellationToken)
     {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
         var result = await _patientApiService.GetAllPatientsAsync(cancellationToken);
         var patients = result.Succeeded && result.Data is not null
             ? result.Data
@@ -193,6 +272,9 @@ public class AdminDashboardController : BaseController
     [HttpGet]
     public async Task<IActionResult> ManageAppointments(string? statusFilter, CancellationToken cancellationToken)
     {
+        if (!IsServerAdminAuthorized())
+            return Forbid();
+
         var result = await _appointmentApiService.GetAllAppointmentsAsync(cancellationToken);
         var appointments = result.Succeeded && result.Data is not null
             ? result.Data
@@ -213,4 +295,7 @@ public class AdminDashboardController : BaseController
             ServiceMessage = result.Succeeded ? null : result.ErrorMessage
         });
     }
+
+    private bool IsServerAdminAuthorized() =>
+        User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
 }

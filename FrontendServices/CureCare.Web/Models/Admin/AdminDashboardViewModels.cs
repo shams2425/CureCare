@@ -42,3 +42,11 @@ public class AdminManageAppointmentsViewModel
     public bool IsIntegrationPending { get; set; }
     public string? ServiceMessage { get; set; }
 }
+
+public class AdminDoctorDetailsViewModel
+{
+    public DoctorResponseViewModel? Doctor { get; set; }
+    public string? ServiceErrorMessage { get; set; }
+    public string? ReturnAction { get; set; }
+    public string? StatusFilter { get; set; }
+}

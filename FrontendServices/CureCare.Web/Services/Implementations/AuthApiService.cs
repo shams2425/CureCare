@@ -34,7 +34,7 @@ public class AuthApiService : IAuthApiService
         {
             using var message = new HttpRequestMessage(HttpMethod.Post, "api/Auth/RegisterAdmin")
             {
-                Content = JsonContent.Create(request)
+                Content = JsonContent.Create(request, options: ApiHttpHelper.JsonOptions)
             };
             message.Headers.Add("X-Admin-Setup-Secret", adminSetupSecret);
             return await _httpClient.SendAsync(message, cancellationToken);

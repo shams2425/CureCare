@@ -1,27 +1,50 @@
 @model AdminManageDoctorsViewModel
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "Manage Doctors";
+    ViewData["Title"] = "Doctor Management";
+    var currentStatus = Model.StatusFilter ?? string.Empty;
 }
 
+<!-- Status Filter Tabs + Search Bar -->
 <div class="card cc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div class="btn-group flex-wrap" role="group" aria-label="Filter doctors by approval status">
+            <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-searchQuery="@Model.SearchQuery"
+               class="btn btn-sm @(string.IsNullOrWhiteSpace(currentStatus) ? "btn-primary" : "btn-outline-primary")">
+                All (@Model.TotalCount)
+            </a>
+            <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Pending" asp-route-searchQuery="@Model.SearchQuery"
+               class="btn btn-sm @(string.Equals(currentStatus, "Pending", StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-outline-primary")">
+                Pending (@Model.PendingCount)
+            </a>
+            <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Approved" asp-route-searchQuery="@Model.SearchQuery"
+               class="btn btn-sm @(string.Equals(currentStatus, "Approved", StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-outline-primary")">
+                Approved (@Model.ApprovedCount)
+            </a>
+            <a asp-controller="AdminDashboard" asp-action="ManageDoctors" asp-route-statusFilter="Rejected" asp-route-searchQuery="@Model.SearchQuery"
+               class="btn btn-sm @(string.Equals(currentStatus, "Rejected", StringComparison.OrdinalIgnoreCase) ? "btn-primary" : "btn-outline-primary")">
+                Rejected (@Model.RejectedCount)
+            </a>
+        </div>
+    </div>
+
     <form asp-controller="AdminDashboard" asp-action="ManageDoctors" method="get" class="row g-3 align-items-end">
-        <div class="col-md-5">
+        <div class="col-md-6">
             <label for="adminDocSearch" class="form-label">Search Doctors</label>
             <input type="text" id="adminDocSearch" name="searchQuery" value="@Model.SearchQuery"
-                   class="form-control" placeholder="Name, specialization, city, email..." />
+                   class="form-control" placeholder="Search by name, email, specialization, qualification, or city..." />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label for="adminDocStatus" class="form-label">Approval Status</label>
             <select id="adminDocStatus" name="statusFilter" class="form-select">
                 <option value="">All (@Model.TotalCount)</option>
-                <option value="Approved" selected="@(Model.StatusFilter == "Approved")">Approved (@Model.ApprovedCount)</option>
-                <option value="Pending" selected="@(Model.StatusFilter == "Pending")">Pending (@Model.PendingCount)</option>
-                <option value="Rejected" selected="@(Model.StatusFilter == "Rejected")">Rejected (@Model.RejectedCount)</option>
+                <option value="Pending" selected="@(string.Equals(currentStatus, "Pending", StringComparison.OrdinalIgnoreCase))">Pending (@Model.PendingCount)</option>
+                <option value="Approved" selected="@(string.Equals(currentStatus, "Approved", StringComparison.OrdinalIgnoreCase))">Approved (@Model.ApprovedCount)</option>
+                <option value="Rejected" selected="@(string.Equals(currentStatus, "Rejected", StringComparison.OrdinalIgnoreCase))">Rejected (@Model.RejectedCount)</option>
             </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filter</button>
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Apply Filter</button>
             <a asp-controller="AdminDashboard" asp-action="ManageDoctors" class="btn btn-outline-secondary">Reset</a>
         </div>
     </form>
@@ -46,65 +69,59 @@ else
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Doctor</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
                                 <th>Specialization</th>
-                                <th>City &amp; Fee</th>
-                                <th>Status</th>
-                                <th>Active</th>
+                                <th>Qualification</th>
+                                <th>Experience</th>
+                                <th>City</th>
+                                <th>Consultation Fee</th>
+                                <th>Approval Status</th>
                                 <th class="text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var doc in Model.Doctors)
                             {
+                                var isPending = string.Equals(doc.ApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase);
                                 <tr>
-                                    <td>
-                                        <div class="fw-semibold">Dr. @doc.FullName</div>
-                                        <div class="small text-muted">@doc.Qualification &bull; @doc.Email</div>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-teal-soft text-teal">@doc.Specialization</span>
-                                        <div class="small text-muted mt-1">@doc.ExperienceYears yrs exp</div>
-                                    </td>
-                                    <td>
-                                        <div>@doc.City</div>
-                                        <div class="small text-muted">$@doc.ConsultationFee.ToString("N2")</div>
-                                    </td>
+                                    <td class="fw-semibold">@doc.FullName</td>
+                                    <td class="small">@doc.Email</td>
+                                    <td><span class="badge bg-teal-soft text-teal">@doc.Specialization</span></td>
+                                    <td class="small">@doc.Qualification</td>
+                                    <td class="small text-nowrap">@doc.ExperienceYears yrs</td>
+                                    <td class="small">@doc.City</td>
+                                    <td class="fw-semibold text-nowrap">$@doc.ConsultationFee.ToString("N2")</td>
                                     <td><partial name="_ApprovalStatusBadge" model="doc.ApprovalStatus" /></td>
-                                    <td>
-                                        @if (doc.IsActive)
-                                        {
-                                            <span class="badge bg-success-subtle text-success">Active</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
-                                        }
-                                    </td>
-                                    <td class="text-end">
+                                    <td class="text-end text-nowrap">
                                         <div class="d-inline-flex gap-1">
-                                            <a asp-controller="Doctors" asp-action="Details" asp-route-id="@doc.Id"
-                                               class="btn btn-sm btn-outline-secondary" title="View profile">
-                                                <i class="bi bi-eye"></i>
+                                            <a asp-controller="AdminDashboard"
+                                               asp-action="DoctorDetails"
+                                               asp-route-id="@doc.Id"
+                                               asp-route-returnAction="ManageDoctors"
+                                               asp-route-statusFilter="@Model.StatusFilter"
+                                               class="btn btn-sm btn-outline-primary"
+                                               title="View Doctor Details">
+                                                <i class="bi bi-eye"></i> Details
                                             </a>
-                                            <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="doctorId" value="@doc.Id" />
-                                                <input type="hidden" name="returnAction" value="ManageDoctors" />
-                                                <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
-                                                @if (!string.Equals(doc.ApprovalStatus, "Approved", StringComparison.OrdinalIgnoreCase))
-                                                {
-                                                    <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" title="Approve">
-                                                        <i class="bi bi-check-lg"></i>
+
+                                            @if (isPending)
+                                            {
+                                                <form asp-controller="AdminDashboard" asp-action="UpdateDoctorApproval" method="post" class="d-inline-flex gap-1 cc-loading-form">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="doctorId" value="@doc.Id" />
+                                                    <input type="hidden" name="returnAction" value="ManageDoctors" />
+                                                    <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
+                                                    <input type="hidden" name="searchQuery" value="@Model.SearchQuery" />
+
+                                                    <button type="submit" name="status" value="Approved" class="btn btn-sm btn-success" data-loading-text="Approving...">
+                                                        <i class="bi bi-check-lg"></i> Approve
                                                     </button>
-                                                }
-                                                @if (!string.Equals(doc.ApprovalStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
-                                                {
-                                                    <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" title="Reject">
-                                                        <i class="bi bi-x-lg"></i>
+                                                    <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger" data-loading-text="Rejecting...">
+                                                        <i class="bi bi-x-lg"></i> Reject
                                                     </button>
-                                                }
-                                            </form>
+                                                </form>
+                                            }
                                         </div>
                                     </td>
                                 </tr>
@@ -118,7 +135,8 @@ else
                 <div class="cc-empty-state">
                     <i class="bi bi-person-badge"></i>
                     <h2 class="h5 fw-bold mt-3">No Doctors Match Your Filter</h2>
-                    <p class="text-muted mb-0">Try resetting the search or approval status filter.</p>
+                    <p class="text-muted mb-3">Try resetting the search or selecting another approval status filter.</p>
+                    <a asp-controller="AdminDashboard" asp-action="ManageDoctors" class="btn btn-outline-primary btn-sm">Show All Doctors</a>
                 </div>
             }
         </div>
